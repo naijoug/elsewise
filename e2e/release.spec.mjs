@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const idioms = JSON.parse(
@@ -1580,3 +1582,18 @@ for (const pathDoc of paths) {
     ).toContain(`feature:${pathDoc.id}`);
   });
 }
+
+test('HTTP smoke accepts the localized built homepage and a genuine 404', async ({
+  baseURL,
+}) => {
+  const result = await promisify(execFile)(
+    'bash',
+    ['scripts/e2e-test.sh', baseURL],
+    {
+      encoding: 'utf8',
+      timeout: 20000,
+    }
+  );
+  expect(result.stdout).toContain('HTTP smoke checks passed');
+  expect(result.stderr).toBe('');
+});

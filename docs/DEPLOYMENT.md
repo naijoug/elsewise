@@ -25,7 +25,7 @@ npm run preview
 
 `pre-deploy` 依次检查 Node、运行 production 环境的 validate、检查输出产物；只构建一次，失败时保留日志并停止。
 之后的 preview 使用已构建的 dist，无需再执行 build。若需要自动启动预览并做 HTTP 冒烟检查，
-用 `npm run test:all` 替代 `pre-deploy` 和手动 preview。
+可用 `npm run test:all` 替代 `pre-deploy` 和手动 preview；此入口仅支持根路径，且不包含浏览器测试。
 
 纯 UI 或逻辑修改的本地检查可以更小，详见[验证指南](TESTING.md)。正式发布按[目标相关检查清单](DEPLOYMENT_CHECKLIST.md)验收。
 
@@ -108,8 +108,8 @@ CI 构建和 Pages 发布构建的路径/环境可能不同，应以最终发布
 
 | 名称 | 用途 |
 | --- | --- |
-| `VITE_ENV` | 在 Vite 配置中控制 source map；production 时关闭，preview 时开启 |
-| `VITE_APP_TITLE` | HTML 页面标题；开发与生产环境分别在对应 `.env` 文件维护 |
+| `VITE_ENV` | 构建包装命令传入的环境标记；旧 `vite.config.ts` 用它控制 source map，当前 Astro 配置未读取它来控制 source map |
+| `VITE_APP_TITLE` | 仅旧根目录 `index.html` 的标题占位符；当前 Astro 标题来自页面属性及 `v2/src/lib/messages.ts` 的品牌名称 |
 | `GHP_BASE` | 资源和路由前缀，以 `/` 开头和结尾，缺省 `/`；预览和浏览器测试须使用同一值 |
 | `TECH_CARDS_HANDBOOK_DIR` | 构建机器上的 handbook 目录，不是浏览器变量 |
 
@@ -123,7 +123,7 @@ CI 构建和 Pages 发布构建的路径/环境可能不同，应以最终发布
 | Node 不匹配 | engines、`.nvmrc` 与托管实际版本 |
 | 数据没更新 | 是否出现 keeping existing 警告、源路径和已提交 JSON 差异 |
 | 资源加载失败 | GHP_BASE、构建后的资源 URL 和上传文件 |
-| 子路径页面错误 | BrowserRouter 路径处理、站点前缀和直接刷新行为 |
+| 子路径页面错误 | Astro 产物是否存在、GHP_BASE、尾斜杠重定向与独立 404；不是 BrowserRouter rewrite |
 | 校验失败 | 查看失败步骤的原始输出，只重跑受影响检查 |
 
 需要回滚时，先确定要恢复的行为和目标版本。在 Pages 流程中撤销相关代码更改后重新通过检查发布；
@@ -133,4 +133,8 @@ Vercel/Netlify 可使用平台历史部署回滚，并核对仓库状态以免�
 
 ## 发布身份与静态产物
 
-`dist/build-manifest.json` 包含 version=2、当前 GitHub Actions 的 GITHUB_SHA、base、所有静态内容路由与实现数量。上线后须对照该 commit 与 Actions 成功运行，而不是仅确认仓库已推送。`npm run verify-build` 只检查输出，避免源文件存在掩盖缺失产物。
+`dist/build-manifest.json` 包含 version=2、commit、base、内容路由标识及实现数量。commit 优先使用合法的 40 位 `GITHUB_SHA`，否则使用本地 Git HEAD；两者都不可用时为 40 个零。零值不是已识别版本的证据，未提交的本地改动也不会体现在 Git HEAD 中。
+
+PR 工作流的 `GITHUB_SHA` 通常是 GitHub 生成的合并测试提交，不一定是 PR head。记录分支 head、实际测试提交与 tree；测试结果只对应被测内容。Pages 发布后读取线上 manifest，核对预期 main 提交、成功的发布运行、站点前缀和受影响功能，不能只确认仓库已推送。
+
+`npm run verify-build` 只检查输出，避免源文件存在掩盖缺失产物；它检查提交字段格式，不证明该提交已上线，也不证明全部外部来源链接可访问。

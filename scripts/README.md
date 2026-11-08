@@ -6,13 +6,13 @@
 | --- | --- |
 | `npm run sync:tech-cards` | 校验 handbook YAML、转换 ready 实现、合并旧条目并写入习语快照 |
 | `npm run pre-deploy` | 版本检查 → production validate → 产物检查；一次构建，失败即停止并输出原因 |
-| `npm run verify-build` | 检查 dist 中非空 HTML/JS/CSS 与两份可解析的非空 JSON 数组 |
-| `npm run test:smoke` | 对运行中的服务进行 HTTP 冒烟检查，默认 localhost:4173 |
-| `npm run test:e2e` | Playwright 桌面/移动端验收已有 dist；serve-build.mjs 模拟 Pages 404 HTML 回退 |
-| `npm run test:all` | pre-deploy → 本地预览 → HTTP 检查 → 清理本次预览进程 |
+| `npm run verify-build` | 检查 dist 的 manifest、双语路由产物、HTML/JS/CSS、搜索索引字段及数量 |
+| `npm run test:smoke` | 对运行中的服务进行 HTTP 冒烟检查，默认 127.0.0.1:4173 |
+| `npm run test:e2e` | Playwright 桌面/移动端验收已有 dist；serve-build.mjs 提供静态路由 200、目录尾斜杠 301 与独立 404 |
+| `npm run test:all` | 仅根路径：pre-deploy → 静态测试服务器 → HTTP 检查 → 清理本次进程；不执行浏览器 |
 
 完整验证范围和能力边界见[验证指南](../docs/TESTING.md)。这些入口按需选择，不要重复串联。
-所有验证脚本以非零退出码表示检查失败；未配置的安全响应头会提示而不判失败。
+所有验证脚本以非零退出码表示检查失败。这些脚本不检查部署平台的安全响应头。
 
 ## 数据同步
 
@@ -26,14 +26,19 @@
 npm run test:smoke -- http://localhost:4173
 ```
 
-HTTP 脚本不运行浏览器，也不能验证搜索、收藏等交互。它默认期待 200 SPA rewrite，
-GitHub Pages 的 404 回退需单独验收。`test:all` 使用本地默认根路径构建并自动清理其预览进程，
-不终止其他会话的服务器；端口占用时失败并显示日志。
+URL 可以包含部署前缀，例如 `https://naijoug.github.io/elsewise/`；必须与目标产物一致。
+HTTP 脚本请求固定页面、搜索索引与发布 manifest，检查中/英文首页标题及未知路径的真实 404。
+它不运行浏览器、不遍历 JS/CSS、不校验索引或 manifest 字段，也不能验证搜索、收藏等交互。
+静态已知路由应返回 200，未知路由应返回独立 404，不使用 SPA 首页 rewrite。
+`test:all` 只支持根路径构建，自动清理其在 127.0.0.1:4173 启动的测试进程；
+不终止其他会话的服务器，端口占用时失败并显示日志。
 
 ## 修改脚本
 
 命令契约维护在 package.json，CI 与本地尽量复用入口。
 涉及流程变更时验证失败会停止、错误日志可见、不会使用过期产物，以及资源缺失确实报错。
+`npm run test:run -- scripts/verification.test.mjs` 包含 HTTP 命令的 stubbed curl 回归，不联网或启动服务器；它不是实际 HTTP 验收。
+`npm run test:e2e` 则在同一已启动测试服务器上运行真实 HTTP 冒烟脚本。
 不把 JSON 可解析或 HTTP 200 描述为字段完整、浏览器功能正确或正式环境达标。
 
 浏览器测试需先执行 `npx playwright install chromium`。构建和测试使用一致的 `GHP_BASE`，

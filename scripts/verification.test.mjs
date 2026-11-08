@@ -254,3 +254,81 @@ describe('pre-deploy orchestration', () => {
     expect(result.stderr).toContain('Node ^99.0.0 required');
   });
 });
+
+async function smokeFixture(root, html, extra = {}) {
+  await put(root, 'home.html', html);
+  await put(
+    root,
+    'bin/curl',
+    `#!/bin/bash
+set -euo pipefail
+url="\${@: -1}"
+printf '%s\\n' "$url" >> "$ELSEWISE_SMOKE_LOG"
+if [[ "$*" == *"--write-out"* ]]; then
+  printf '%s' "\${ELSEWISE_MISSING_STATUS:-404}"
+elif [[ "$url" == *"/languages/" && "\${ELSEWISE_FAIL_ROUTE:-0}" == "1" ]]; then
+  exit 22
+elif [[ "$url" == */search-index.json || "$url" == */build-manifest.json ]]; then
+  printf '{}'
+else
+  cat "$ELSEWISE_SMOKE_HOME"
+fi
+`,
+    0o755
+  );
+  return {
+    PATH: `${path.join(root, 'bin')}${path.delimiter}${process.env.PATH}`,
+    ELSEWISE_SMOKE_HOME: path.join(root, 'home.html'),
+    ELSEWISE_SMOKE_LOG: path.join(root, 'requests.log'),
+    ...extra,
+  };
+}
+
+describe('HTTP smoke command contract (stubbed curl, no network)', () => {
+  it.each(['编程知识目录 · 异曲', 'Knowledge directory · Elsewise'])(
+    'accepts the localized title %s without an early pipe close',
+    async (title) => {
+      const root = await workspace();
+      const env = await smokeFixture(
+        root,
+        `<html><head><title>${title}</title></head>\n<body>${' '.repeat(1024 * 1024)}</body></html>`
+      );
+      const result = run(root, 'e2e-test.sh', env);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain('HTTP smoke checks passed');
+      expect(await readFile(env.ELSEWISE_SMOKE_LOG, 'utf8')).toContain(
+        'http://127.0.0.1:4173/missing-release-page'
+      );
+    }
+  );
+
+  it('rejects an unrelated or error page even when its body mentions Elsewise', async () => {
+    const root = await workspace();
+    const env = await smokeFixture(
+      root,
+      '<title>Error</title>Elsewise unavailable'
+    );
+    expect(run(root, 'e2e-test.sh', env).status).not.toBe(0);
+    expect(await readFile(env.ELSEWISE_SMOKE_LOG, 'utf8')).not.toContain(
+      'missing-release-page'
+    );
+  });
+
+  it('rejects a missing route served with status 200', async () => {
+    const root = await workspace();
+    const env = await smokeFixture(root, '<title>编程知识目录 · 异曲</title>', {
+      ELSEWISE_MISSING_STATUS: '200',
+    });
+    expect(run(root, 'e2e-test.sh', env).status).not.toBe(0);
+  });
+
+  it('preserves a failed request for a known route', async () => {
+    const root = await workspace();
+    const env = await smokeFixture(root, '<title>编程知识目录 · 异曲</title>', {
+      ELSEWISE_FAIL_ROUTE: '1',
+    });
+    const result = run(root, 'e2e-test.sh', env);
+    expect(result.status).toBe(22);
+    expect(result.stdout).not.toContain('HTTP smoke checks passed');
+  });
+});
