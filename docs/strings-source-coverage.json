@@ -6,6 +6,32 @@
   "authority": "v2/src/data/strings.json is the repository-authored canonical source; no external handbook or generated snapshot edits.",
   "scope": "Reviewed subset of four languages and three runtime contracts. Only the listed sections were reviewed; no full-manual or unsupported-language claims.",
   "execution": "Original illustrative snippets, not compiled or executed. Numeric comparisons are derived from documented encoding rules, not captured runtime output. Application tests do not count as snippet execution.",
+  "textInputLimits": {
+    "checkedAt": "2026-12-10",
+    "topicId": "string-length",
+    "scope": "WHATWG text-control editing and Flutter Material TextField; not a general Dart string-length or OS input-method contract.",
+    "runtimeValidation": "Reference counts, Chromium native editing and CDP-simulated composition are covered; Flutter and physical keyboards are not executed by these tests.",
+    "reviewedSections": [
+      {
+        "title": "WHATWG HTML — maxlength",
+        "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-maxlength",
+        "section": "Limiting user input length",
+        "checkedAt": "2026-12-10"
+      },
+      {
+        "title": "Flutter — TextField.maxLength",
+        "url": "https://api.flutter.dev/flutter/material/TextField/maxLength.html",
+        "section": "Characters and LengthLimitingTextInputFormatter",
+        "checkedAt": "2026-12-10"
+      },
+      {
+        "title": "Flutter — MaxLengthEnforcement",
+        "url": "https://api.flutter.dev/flutter/services/MaxLengthEnforcement.html",
+        "section": "enforced and truncateAfterCompositionEnds",
+        "checkedAt": "2026-12-10"
+      }
+    ]
+  },
   "entries": [
     {
       "languageId": "javascript",

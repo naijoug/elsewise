@@ -1658,3 +1658,71 @@ test('topic artwork stays outside bilingual titles and summaries in both themes'
     }
   }
 });
+
+test('Unicode input comparison has localized static evidence and checks native editing', async ({
+  page,
+}) => {
+  for (const [path, title, value] of [
+    [
+      'feature/string-length/',
+      '实用对照：Web 和 Flutter 的输入长度限制',
+      'UTF-16 码元',
+    ],
+    [
+      'en/feature/string-length/',
+      'In practice: Web and Flutter input limits',
+      'UTF-16 code units',
+    ],
+  ]) {
+    await page.goto(path);
+    const section = page.getByRole('region', { name: title });
+    await expect(section.getByText(value, { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole('link', { name: 'WHATWG HTML — maxlength' })
+    ).toBeVisible();
+    await expect(
+      section.getByRole('link', { name: 'Flutter — TextField.maxLength' })
+    ).toBeVisible();
+  }
+
+  const mixedTitle = '汉👍🏽e\u0301';
+  await page.setContent('<input maxlength="3" aria-label="Title">');
+  const input = page.getByRole('textbox', { name: 'Title' });
+  await input.focus();
+  await page.keyboard.insertText(mixedTitle);
+  const edited = await input.inputValue();
+  expect(edited.length).toBeGreaterThan(0);
+  expect(edited.length).toBeLessThanOrEqual(3);
+  const assigned = await input.evaluate((element, value) => {
+    element.value = value;
+    return { text: element.value, tooLong: element.validity.tooLong };
+  }, mixedTitle);
+  expect(assigned).toEqual({ text: mixedTitle, tooLong: false });
+});
+
+test('Chromium composition keeps temporary Pinyin distinct from the committed title', async ({
+  context,
+  page,
+}) => {
+  const session = await context.newCDPSession(page);
+  try {
+    for (const markup of [
+      '<input maxlength="2" aria-label="Title">',
+      '<textarea maxlength="2" aria-label="Title"></textarea>',
+    ]) {
+      await page.setContent(markup);
+      const input = page.getByRole('textbox', { name: 'Title' });
+      await input.focus();
+      await session.send('Input.imeSetComposition', {
+        text: 'nihao',
+        selectionStart: 5,
+        selectionEnd: 5,
+      });
+      await expect(input).toHaveValue('nihao');
+      await session.send('Input.insertText', { text: '你好' });
+      await expect(input).toHaveValue('你好');
+    }
+  } finally {
+    await session.detach();
+  }
+});

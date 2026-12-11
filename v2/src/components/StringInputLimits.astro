@@ -1,0 +1,28 @@
+---
+import data from '../data/text-input-limits.json';
+import type { Locale } from '../lib/localized-content';
+
+const { locale } = Astro.props as { locale: Locale };
+const t = data[locale];
+const units = ['graphemes', 'codePoints', 'utf16Units', 'utf8Bytes'] as const;
+---
+
+<section class="related-docs" aria-labelledby="text-input-limits">
+  <h2 id="text-input-limits">{t.title}</h2>
+  <p><code>{data.example}</code> (<code>U+0065 U+0301</code>)</p>
+  <dl>
+    {units.map((unit, index) => (
+      <div>
+        <dt>{t.units[index]}</dt>
+        <dd>{t.forms[1]}: {data.raw[unit]} · {t.forms[2]}: {data.nfc[unit]}</dd>
+      </div>
+    ))}
+  </dl>
+  <p>{t.html}</p>
+  <p>{t.composition}</p>
+  <p>{t.flutter}</p>
+  <p>{t.contract}</p>
+  <ul>
+    {data.sources.map((source) => <li><a href={source.url}>{source.title}</a></li>)}
+  </ul>
+</section>

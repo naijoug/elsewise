@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import TopicArt from '../components/TopicArt.astro';
+import StringInputLimits from '../components/StringInputLimits.astro';
 import DocsNav from '../components/DocsNav.astro';
 import DetailControls from '../components/DetailControls';
 import CopyCode from '../components/CopyCode';
@@ -118,6 +119,8 @@ const module = chapters.find(
         })}
       </div>
       <p class="doc-context">{t.article.unrunDisclaimer}</p>
+
+      {id === 'string-length' && <StringInputLimits locale={locale} />}
 
       <section class="related-docs">
         <h2>{t.article.continueReading}</h2>

@@ -53,3 +53,20 @@ describe('canonical Unicode string-length documentation', () => {
     expect(toggledTopic(saved, 'feature:string-length')).toEqual(before);
   });
 });
+
+describe('input length practice note', () => {
+  it('measures both forms using four distinct Unicode units', async () => {
+    const { default: note } = await import('../data/text-input-limits.json');
+    const segmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
+    const measure = (text: string) => ({
+      graphemes: [...segmenter.segment(text)].length,
+      codePoints: [...text].length,
+      utf16Units: text.length,
+      utf8Bytes: new TextEncoder().encode(text).byteLength,
+    });
+    expect(measure(note.example)).toEqual(note.raw);
+    expect(measure(note.example.normalize('NFC'))).toEqual(note.nfc);
+    expect(note.sources).toEqual(ledger.textInputLimits.reviewedSections);
+    expect(JSON.stringify(note.en)).not.toMatch(/[\u3400-\u9fff]/);
+  });
+});

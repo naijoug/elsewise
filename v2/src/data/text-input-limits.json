@@ -1,0 +1,71 @@
+{
+  "example": "汉👍🏽é",
+  "raw": {
+    "graphemes": 3,
+    "codePoints": 5,
+    "utf16Units": 7,
+    "utf8Bytes": 14
+  },
+  "nfc": {
+    "graphemes": 3,
+    "codePoints": 4,
+    "utf16Units": 6,
+    "utf8Bytes": 13
+  },
+  "sources": [
+    {
+      "title": "WHATWG HTML — maxlength",
+      "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-maxlength",
+      "section": "Limiting user input length",
+      "checkedAt": "2026-12-10"
+    },
+    {
+      "title": "Flutter — TextField.maxLength",
+      "url": "https://api.flutter.dev/flutter/material/TextField/maxLength.html",
+      "section": "Characters and LengthLimitingTextInputFormatter",
+      "checkedAt": "2026-12-10"
+    },
+    {
+      "title": "Flutter — MaxLengthEnforcement",
+      "url": "https://api.flutter.dev/flutter/services/MaxLengthEnforcement.html",
+      "section": "enforced and truncateAfterCompositionEnds",
+      "checkedAt": "2026-12-10"
+    }
+  ],
+  "zh": {
+    "title": "实用对照：Web 和 Flutter 的输入长度限制",
+    "units": [
+      "字素簇",
+      "码点",
+      "UTF-16 码元",
+      "UTF-8 字节"
+    ],
+    "forms": [
+      "文本形式",
+      "原始字符串",
+      "NFC 正规化后"
+    ],
+    "html": "Web：原生 maxlength 按 UTF-16 码元限制用户编辑。把上限设为 3，不能输入完整样本；脚本直接赋值可绕过这条输入限制。不要把 maxlength 或 validity.tooLong 当作服务端校验。",
+    "composition": "Chromium 模拟组字：上限为 2 的文本框在组字时暂时显示 nihao，提交后变成 你好。不要把组字中的临时文本当成最终标题；提交后再按业务契约校验。这个实验用浏览器协议模拟，不代表真实手机键盘。",
+    "flutter": "Flutter：TextField.maxLength 按字素簇计数，同一份已提交文本在上限 3 时恰好放得下。enforced 在拼音等输入法仍在组字时就执行限制；truncateAfterCompositionEnds 允许组字暂时超限，提交后再截断。这一行为来自官方文档，不是本次真机输入法测试。",
+    "contract": "先约定你要限制的是用户可感知的字符，还是存储字节；如需正规化，同时约定处理顺序。服务端按同一契约独立校验，不要让 Web 和 Flutter 各自的默认单位决定能否保存。键盘、粘贴和真实输入法应分开测。"
+  },
+  "en": {
+    "title": "In practice: Web and Flutter input limits",
+    "units": [
+      "Grapheme clusters",
+      "Code points",
+      "UTF-16 code units",
+      "UTF-8 bytes"
+    ],
+    "forms": [
+      "Text form",
+      "Original string",
+      "After NFC normalization"
+    ],
+    "html": "Web: native maxlength limits user edits in UTF-16 code units. A limit of 3 cannot admit the full sample. Direct script assignment can bypass this editing limit. Do not rely on maxlength or validity.tooLong as server-side validation.",
+    "composition": "In a Chromium composition simulation, a text control with a limit of 2 temporarily showed nihao and then committed the greeting U+4F60 U+597D. Validate the committed title against your own contract, not the temporary composition text. This browser-protocol simulation does not test a physical phone keyboard.",
+    "flutter": "Flutter: TextField.maxLength counts grapheme clusters, so the same committed text fits a limit of 3. The enforced mode applies the limit even during IME composition; truncateAfterCompositionEnds permits temporary overflow and truncates after composition ends. This is documented behavior, not a device IME test.",
+    "contract": "Decide whether the limit protects user-perceived characters or storage bytes, and specify when normalization happens if needed. Validate the same contract independently on the server. Test keyboard entry, paste, and real IME composition separately."
+  }
+}
