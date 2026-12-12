@@ -75,6 +75,7 @@ if (kind === 'favorites') {
         <p class="muted">{t.collection.metadataDisclaimer}</p>
       </details>
       <KnowledgeCatalog
+        fixedLanguage={language.id}
         items={knowledge(locale).filter((i) => i.languageIds.includes(id!))}
         chapters={chapters.map((c) => ({ id: c.id, title: c[locale] }))}
         languages={languages.map((l) => ({ id: l.id, name: l.name }))}

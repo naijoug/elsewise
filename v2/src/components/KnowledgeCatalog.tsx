@@ -4,6 +4,7 @@ import type { KnowledgeItem } from '../lib/knowledge';
 import type { Locale } from '../lib/ui-i18n';
 import { hasTopic } from '../lib/knowledge-identity';
 import { usePreferences } from '../lib/preferences';
+import { comparisonHref, readCatalogLanguages } from '../lib/comparison';
 import FavoriteButton from './FavoriteButton';
 type Chapter = { id: string; title: string };
 export default function KnowledgeCatalog({
@@ -13,6 +14,7 @@ export default function KnowledgeCatalog({
   base,
   locale = 'zh',
   savedOnly = false,
+  fixedLanguage = '',
 }: {
   items: KnowledgeItem[];
   chapters: Chapter[];
@@ -20,6 +22,7 @@ export default function KnowledgeCatalog({
   base: string;
   locale?: Locale;
   savedOnly?: boolean;
+  fixedLanguage?: string;
 }) {
   const en = locale === 'en';
   const t = (zh: string, enText: string) => (en ? enText : zh);
@@ -47,6 +50,7 @@ export default function KnowledgeCatalog({
   const [query, setQuery] = useState('');
   const [chapter, setChapter] = useState('');
   const [language, setLanguage] = useState('');
+  const [against, setAgainst] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState<{ id: string; text: string }[] | null>(
@@ -62,11 +66,9 @@ export default function KnowledgeCatalog({
       setChapter(
         chapters.some((c) => c.id === p.get('chapter')) ? p.get('chapter')! : ''
       );
-      setLanguage(
-        languages.some((l) => l.id === p.get('language'))
-          ? p.get('language')!
-          : ''
-      );
+      const selection = readCatalogLanguages(p, languages, fixedLanguage);
+      setLanguage(selection.language);
+      setAgainst(selection.against);
       setOnlyFavorites(p.get('saved') === '1');
       setReady(true);
     };
@@ -77,7 +79,7 @@ export default function KnowledgeCatalog({
       window.removeEventListener('popstate', restore);
       window.removeEventListener('pageshow', restore);
     };
-  }, [chapters, languages]);
+  }, [chapters, languages, fixedLanguage]);
   useEffect(() => {
     if (!ready) return;
     const url = new URL(location.href);
@@ -87,6 +89,7 @@ export default function KnowledgeCatalog({
       q: query,
       chapter,
       language,
+      with: against,
       saved: onlyFavorites ? '1' : '',
     })) {
       if (value) url.searchParams.set(key, value);
@@ -100,7 +103,7 @@ export default function KnowledgeCatalog({
       href.search = url.search;
       alternate.href = href.href;
     }
-  }, [query, chapter, language, onlyFavorites, ready]);
+  }, [query, chapter, language, against, onlyFavorites, ready]);
   useEffect(() => {
     if (!query.trim() || index) return;
     const controller = new AbortController();
@@ -128,20 +131,33 @@ export default function KnowledgeCatalog({
     return () => controller.abort();
   }, [query, index, retry, base]);
   const term = query.trim().toLocaleLowerCase();
-  const visible = items.filter(
+  const first = fixedLanguage || language;
+  const second = fixedLanguage ? language : against;
+  const pair = first && second ? [first, second] : [];
+  const languageName = (id: string) => languages.find((l) => l.id === id)?.name;
+  const topicHref = (href: string) =>
+    pair.length ? comparisonHref(base + href, pair) : base + href;
+  const matching = items.filter(
     (item) =>
-      (!chapter || item.chapter === chapter) &&
       (!language || item.languageIds.includes(language)) &&
+      (!against || item.languageIds.includes(against)) &&
       (!(savedOnly || onlyFavorites) ||
         hasTopic(preferences.favoriteIdioms, item.id)) &&
       (!term ||
         item.search.includes(term) ||
         index?.find((e) => e.id === item.id)?.text.includes(term))
   );
+  const visible = matching.filter(
+    (item) => !chapter || item.chapter === chapter
+  );
+  const chooseLanguage = (id: string) => {
+    setLanguage(id);
+    if (!id || id === against) setAgainst('');
+  };
   const reset = () => {
     setQuery('');
     setChapter('');
-    setLanguage('');
+    chooseLanguage('');
     setOnlyFavorites(false);
   };
   return (
@@ -151,7 +167,7 @@ export default function KnowledgeCatalog({
         <nav aria-label={t('知识章节', 'Knowledge chapters')}>
           <button aria-pressed={!chapter} onClick={() => setChapter('')}>
             {t('全部知识', 'All topics')}
-            <span>{items.length}</span>
+            <span>{matching.length}</span>
           </button>
           {chapters.map((c, n) => (
             <button
@@ -163,7 +179,7 @@ export default function KnowledgeCatalog({
                 {String(n + 1).padStart(2, '0')}
               </span>
               {c.title}
-              <span>{items.filter((i) => i.chapter === c.id).length}</span>
+              <span>{matching.filter((i) => i.chapter === c.id).length}</span>
             </button>
           ))}
         </nav>
@@ -216,30 +232,81 @@ export default function KnowledgeCatalog({
               </button>
             </div>
           )}
-          <details className="knowledge-language" ref={languagePicker}>
-            <summary>
-              {language
-                ? languages.find((l) => l.id === language)!.name
-                : t('全部语言', 'All languages')}
-            </summary>
-            <div
-              role="group"
-              aria-label={t('按语言筛选', 'Filter by language')}
-            >
-              <button aria-pressed={!language} onClick={() => setLanguage('')}>
-                {t('全部语言', 'All languages')}
-              </button>
-              {languages.map((l) => (
+          <div className="catalog-comparison" data-active={!!first}>
+            {fixedLanguage && <span>{languageName(fixedLanguage)} →</span>}
+            <details className="knowledge-language" ref={languagePicker}>
+              <summary>
+                {language
+                  ? languageName(language)
+                  : fixedLanguage
+                    ? t('选择对照语言', 'Compare with…')
+                    : t('筛选与对照语言', 'Filter & compare')}
+              </summary>
+              <div
+                role="group"
+                aria-label={t('按语言筛选', 'Filter by language')}
+              >
+                {!fixedLanguage && (
+                  <span className="comparison-hint">
+                    {t(
+                      '先选一门语言，再选另一门对照',
+                      'Pick a language, then add one to compare'
+                    )}
+                  </span>
+                )}
                 <button
-                  key={l.id}
-                  aria-pressed={language === l.id}
-                  onClick={() => setLanguage(l.id)}
+                  aria-pressed={!language}
+                  onClick={() => chooseLanguage('')}
                 >
-                  {l.name}
+                  {t('全部语言', 'All languages')}
                 </button>
-              ))}
-            </div>
-          </details>
+                {languages
+                  .filter((l) => l.id !== fixedLanguage)
+                  .map((l) => (
+                    <button
+                      key={l.id}
+                      aria-pressed={language === l.id}
+                      onClick={() => chooseLanguage(l.id)}
+                    >
+                      {l.name}
+                    </button>
+                  ))}
+              </div>
+            </details>
+            {language && !fixedLanguage && (
+              <>
+                {against ? (
+                  <button
+                    className="swap-languages"
+                    aria-label={t('交换对照顺序', 'Swap languages')}
+                    title={t('交换对照顺序', 'Swap languages')}
+                    onClick={() => {
+                      setLanguage(against);
+                      setAgainst(language);
+                    }}
+                  >
+                    <span aria-hidden="true">⇄</span>
+                  </button>
+                ) : (
+                  <span aria-hidden="true">→</span>
+                )}
+                <select
+                  aria-label={t('对照语言', 'Compare with')}
+                  value={against}
+                  onChange={(event) => setAgainst(event.target.value)}
+                >
+                  <option value="">{t('选择对照语言', 'Compare with…')}</option>
+                  {languages
+                    .filter((l) => l.id !== language)
+                    .map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                </select>
+              </>
+            )}
+          </div>
           <button
             className="reset-knowledge icon-action"
             aria-label={t('重置', 'Reset')}
@@ -253,7 +320,10 @@ export default function KnowledgeCatalog({
         </div>
         <div className="knowledge-status" role="status">
           <span>
-            {visible.length} {t('个知识点', 'topics')}
+            {visible.length}{' '}
+            {second
+              ? t('个共同知识点', 'shared topics')
+              : t('个知识点', 'topics')}
             {chapter
               ? ` · ${chapters.find((c) => c.id === chapter)?.title}`
               : ''}
@@ -311,7 +381,7 @@ export default function KnowledgeCatalog({
                       <div className="knowledge-row-text">
                         <a
                           className="knowledge-title"
-                          href={`${base}${item.href}`}
+                          href={topicHref(item.href)}
                         >
                           {item.title}
                           <span aria-hidden="true">→</span>
@@ -328,8 +398,16 @@ export default function KnowledgeCatalog({
                             {item.languageIds.length}{' '}
                             {t('种语言可对照', 'languages to compare')}
                           </span>
+                          {item.notApplicable
+                            ?.filter((id) => id === first || id === second)
+                            .map((id) => (
+                              <span key={id} className="coverage-note">
+                                {languageName(id)} ·{' '}
+                                {t('该机制不适用', 'Not applicable')}
+                              </span>
+                            ))}
                           {item.example && (
-                            <a href={`${base}${item.example.href}`}>
+                            <a href={topicHref(item.example.href)}>
                               {item.example.title}
                             </a>
                           )}

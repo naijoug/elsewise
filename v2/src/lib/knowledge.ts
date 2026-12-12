@@ -169,6 +169,7 @@ export type KnowledgeItem = {
   href: string;
   chapter: string;
   languageIds: string[];
+  notApplicable?: string[];
   search: string;
   example?: { title: string; href: string };
 };
@@ -189,7 +190,14 @@ function buildKnowledge(locale: Locale): KnowledgeItem[] {
         'entries' in item
           ? item.entries.map((e) => e.languageId)
           : item.implementations.map((e) => e.languageId);
+      const notApplicable =
+        'entries' in item
+          ? item.entries
+              .filter((e) => e.status === 'not-applicable')
+              .map((e) => e.languageId)
+          : [];
       return {
+        ...(notApplicable.length ? { notApplicable } : {}),
         id: feature ? `feature:${id}` : id,
         title: item.title,
         description: item.description,

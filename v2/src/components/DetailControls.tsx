@@ -1,3 +1,4 @@
+import { comparisonHref, comparisonIds } from '../lib/comparison';
 import ActionIcon from './ActionIcon';
 import { hasTopic, toggledTopic } from '../lib/knowledge-identity';
 import { text, type Locale } from '../lib/ui-i18n';
@@ -5,9 +6,36 @@ import { useEffect, useRef, useState } from 'react';
 import { usePreferences, updatePreferences } from '../lib/preferences';
 import LearnedButton, { LearnedNotice } from './LearnedButton';
 type Option = { id: string; name: string };
+// Astro owns these static links. Preserve the base path and existing chapter filters.
+function syncReadingLinks(ids: string[]) {
+  document
+    .querySelectorAll<HTMLAnchorElement>(
+      '.locale-switch, .docs-sidebar li a, .related-docs a'
+    )
+    .forEach((link) => {
+      link.setAttribute('href', comparisonHref(link.href, ids));
+    });
+  document
+    .querySelectorAll<HTMLAnchorElement>(
+      '.directory-back, .docs-sidebar h2 a, .topic-path > a'
+    )
+    .forEach((link) => {
+      const url = new URL(link.href);
+      if (ids.length === 2) {
+        url.searchParams.set('language', ids[0]);
+        url.searchParams.set('with', ids[1]);
+      } else {
+        url.searchParams.delete('language');
+        url.searchParams.delete('with');
+      }
+      link.setAttribute('href', url.pathname + url.search + url.hash);
+    });
+}
+
 export default function DetailControls({
   idiomId,
   options,
+  languages = options,
   subject,
   locale = 'zh',
 }: {
@@ -15,8 +43,31 @@ export default function DetailControls({
   subject?: string;
   locale?: Locale;
   options: Option[];
+  languages?: Option[];
 }) {
   const preferences = usePreferences();
+  const [requested, setRequested] = useState<string[]>([]);
+  useEffect(() => {
+    const restore = () => {
+      const raw = new URLSearchParams(location.search).get('compare');
+      const ids = comparisonIds(raw, languages);
+      setRequested(ids);
+      syncReadingLinks(ids);
+    };
+    restore();
+    window.addEventListener('popstate', restore);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [languages]);
+
+  function changeComparison(ids: string[]) {
+    history.replaceState(history.state, '', comparisonHref(location.href, ids));
+    setRequested(ids);
+    syncReadingLinks(ids);
+  }
   const [query, setQuery] = useState('');
   const pickerRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -28,9 +79,11 @@ export default function DetailControls({
     document.addEventListener('pointerdown', dismiss);
     return () => document.removeEventListener('pointerdown', dismiss);
   }, []);
-  const available = preferences.selectedLanguages.filter((id) =>
-    options.some((option) => option.id === id)
-  );
+  const hasExample = (id: string) => options.some((option) => option.id === id);
+  const missing = requested.filter((id) => !hasExample(id));
+  const available = (
+    requested.length ? requested : preferences.selectedLanguages
+  ).filter(hasExample);
   const initial = ['python', 'javascript', 'go'].filter((id) =>
     options.some((option) => option.id === id)
   );
@@ -64,6 +117,7 @@ export default function DetailControls({
       const otherTopics = preferences.selectedLanguages.filter(
         (value) => !options.some((option) => option.id === value)
       );
+      changeComparison(next);
       updatePreferences({ selectedLanguages: [...next, ...otherTopics] });
     }
   }
@@ -129,6 +183,7 @@ export default function DetailControls({
               aria-label={text(locale, '恢复默认', 'Reset selection')}
               onClick={() => {
                 setQuery('');
+                changeComparison([]);
                 updatePreferences({ selectedLanguages: [] });
               }}
             >
@@ -183,6 +238,21 @@ export default function DetailControls({
         </button>
         <LearnedButton id={idiomId} locale={locale} />
       </div>
+      {missing.length > 0 && (
+        <p role="status" className="comparison-missing">
+          {missing
+            .map((id) => languages.find((l) => l.id === id)?.name)
+            .join(', ')}
+          {' · '}
+          {text(
+            locale,
+            '本题尚未收录，暂时隐藏。',
+            'Not listed for this topic.'
+          )}
+          {!available.length &&
+            text(locale, '当前显示默认示例。', ' Showing default examples.')}
+        </p>
+      )}
       <LearnedNotice locale={locale} />
       <span className="sr-only" role="status">
         {text(

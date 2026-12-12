@@ -44,12 +44,20 @@ const options = idiom.implementations.map((i) => ({
       </header>
 
       <DetailControls
+        languages={languages.map(({ id, name }) => ({ id, name }))}
         idiomId={id}
         options={options}
         locale={locale}
         client:load
       />
 
+      {(id === 'array-filter' || id === 'array-map') && (
+        <aside class="example-contract" aria-label={t.article.exampleResult}>
+          <strong>{t.article.exampleResult}</strong>
+          <code>{id === 'array-filter' ? '[1, 2, 3, 4, 5, 6] → [2, 4, 6]' : '[1, 2, 3, 4, 5] → [2, 4, 6, 8, 10]'}</code>
+          <p>{id === 'array-filter' ? t.article.filterBehavior : t.article.mapBehavior}</p>
+        </aside>
+      )}
 
       <noscript>
         <p>{t.article.noScriptNotice}</p>
@@ -79,9 +87,13 @@ const options = idiom.implementations.map((i) => ({
                   class={`language-${language.id}`}
                   set:html={highlight(implementation.code, language.id)}
                 /></pre>
+              <p class="execution-note">{t.article.notExecuted}</p>
               <div class="implementation-body">
                 <h3>{t.article.howItWorks}</h3>
                 <p>{implementation.explanation}</p>
+                {id === 'array-filter' && language.id === 'rust' && (
+                  <p>{t.article.filterOwnership}</p>
+                )}
 
                 {implementation.output !== undefined && (
                   <section>
