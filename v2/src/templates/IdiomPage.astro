@@ -168,7 +168,7 @@ const options = idiom.implementations.map((i) => ({
       <p class="doc-context">{t.article.idiomDisclaimer}</p>
 
       {features.some((f) => f.idiomIds.includes(id)) && (
-        <section class="related-docs">
+        <section class="related-docs" data-reading-links>
           <h2>{t.article.relatedDocs}</h2>
           <ul>
             {features

@@ -1674,8 +1674,17 @@ test('Unicode input comparison has localized static evidence and checks native e
       'UTF-16 code units',
     ],
   ]) {
-    await page.goto(path);
+    await open(page, `${path}?compare=javascript,python`);
     const section = page.getByRole('region', { name: title });
+    const { sources } = JSON.parse(
+      readFileSync(new URL('../v2/src/data/text-input-limits.json', import.meta.url))
+    );
+    expect(
+      await section.getByRole('link').evaluateAll((links) => links.map((link) => link.href))
+    ).toEqual(sources.map((source) => source.url));
+    await expect(
+      page.locator('[data-reading-links] a').first()
+    ).toHaveAttribute('href', /[?]compare=javascript%2Cpython$/);
     await expect(section.getByText(value, { exact: true })).toBeVisible();
     await expect(
       section.getByRole('link', { name: 'WHATWG HTML — maxlength' })

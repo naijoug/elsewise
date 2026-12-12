@@ -22,6 +22,7 @@ export function comparisonIds(value: string | null, languages: Language[]) {
 
 export function comparisonHref(href: string, ids: string[]) {
   const url = new URL(href, location.href);
+  if (url.origin !== location.origin) return href;
   if (ids.length) url.searchParams.set('compare', ids.join(','));
   else url.searchParams.delete('compare');
   return url.pathname + url.search + url.hash;

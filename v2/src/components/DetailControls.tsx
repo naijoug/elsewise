@@ -10,7 +10,7 @@ type Option = { id: string; name: string };
 function syncReadingLinks(ids: string[]) {
   document
     .querySelectorAll<HTMLAnchorElement>(
-      '.locale-switch, .docs-sidebar li a, .related-docs a'
+      '.locale-switch, .docs-sidebar li a, [data-reading-links] a'
     )
     .forEach((link) => {
       link.setAttribute('href', comparisonHref(link.href, ids));

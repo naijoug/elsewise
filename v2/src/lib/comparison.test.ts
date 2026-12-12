@@ -34,6 +34,11 @@ describe('shared comparisons', () => {
     expect(comparisonIds(null, languages)).toEqual([]);
     expect(comparisonIds('unknown', languages)).toEqual([]);
   });
+  it('never rewrites external references or sends them the comparison', () => {
+    const source = 'https://example.org/reference?view=all#length';
+    expect(comparisonHref(source, ['go', 'python'])).toBe(source);
+    expect(comparisonHref(source, [])).toBe(source);
+  });
   it('preserves the hosting prefix, locale, other queries and fragment on reset', () => {
     const path = '/elsewise/en/feature/functions/?mode=full#code';
     const url = comparisonHref(path, ['go', 'python']);
