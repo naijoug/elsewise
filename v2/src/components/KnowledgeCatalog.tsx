@@ -5,6 +5,7 @@ import type { Locale } from '../lib/ui-i18n';
 import { hasTopic } from '../lib/knowledge-identity';
 import { usePreferences } from '../lib/preferences';
 import { comparisonHref, readCatalogLanguages } from '../lib/comparison';
+import { searchTopics, type Match } from '../lib/topic-search';
 import FavoriteButton from './FavoriteButton';
 type Chapter = { id: string; title: string };
 export default function KnowledgeCatalog({
@@ -53,9 +54,8 @@ export default function KnowledgeCatalog({
   const [against, setAgainst] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [ready, setReady] = useState(false);
-  const [index, setIndex] = useState<{ id: string; text: string }[] | null>(
-    null
-  );
+  const [index, setIndex] = useState<Map<string, string> | null>(null);
+  const searching = !!query.trim();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const preferences = usePreferences();
@@ -105,7 +105,7 @@ export default function KnowledgeCatalog({
     }
   }, [query, chapter, language, against, onlyFavorites, ready]);
   useEffect(() => {
-    if (!query.trim() || index) return;
+    if (!searching || index) return;
     const controller = new AbortController();
     fetch(`${base}/knowledge-index.json`, { signal: controller.signal })
       .then((r) => {
@@ -121,7 +121,7 @@ export default function KnowledgeCatalog({
         )
           throw Error();
         if (!controller.signal.aborted) {
-          setIndex(data);
+          setIndex(new Map(data.map(({ id, text }) => [id, text])));
           setFailed(false);
         }
       })
@@ -129,27 +129,38 @@ export default function KnowledgeCatalog({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [query, index, retry, base]);
-  const term = query.trim().toLocaleLowerCase();
+  }, [searching, index, retry, base]);
   const first = fixedLanguage || language;
   const second = fixedLanguage ? language : against;
   const pair = first && second ? [first, second] : [];
   const languageName = (id: string) => languages.find((l) => l.id === id)?.name;
   const topicHref = (href: string) =>
     pair.length ? comparisonHref(base + href, pair) : base + href;
-  const matching = items.filter(
+  const scoped = items.filter(
     (item) =>
       (!language || item.languageIds.includes(language)) &&
       (!against || item.languageIds.includes(against)) &&
       (!(savedOnly || onlyFavorites) ||
-        hasTopic(preferences.favoriteIdioms, item.id)) &&
-      (!term ||
-        item.search.includes(term) ||
-        index?.find((e) => e.id === item.id)?.text.includes(term))
+        hasTopic(preferences.favoriteIdioms, item.id))
   );
+  const { results: matching, matches } = searchTopics(scoped, query, index);
   const visible = matching.filter(
     (item) => !chapter || item.chapter === chapter
   );
+  const groups = searching
+    ? [{ id: 'results', title: t('搜索结果', 'Search results'), rows: visible }]
+    : chapters.map((c) => ({
+        ...c,
+        rows: visible.filter((item) => item.chapter === c.id),
+      }));
+  const reasons: Record<Match, string> = {
+    title: t('标题', 'Title'),
+    partialTitle: t('标题', 'Title'),
+    alias: t('别名匹配', 'Alias match'),
+    description: t('摘要', 'Summary'),
+    metadata: t('目录信息', 'Catalog'),
+    example: t('代码或说明', 'Code or notes'),
+  };
   const chooseLanguage = (id: string) => {
     setLanguage(id);
     if (!id || id === against) setAgainst('');
@@ -200,8 +211,8 @@ export default function KnowledgeCatalog({
             type="search"
             value={query}
             placeholder={t(
-              '变量、函数、文件读写…',
-              'Variables, functions, reading files…'
+              '试试“读文件”、filter 或 JSON.parse',
+              'Try “read file”, filter or JSON.parse'
             )}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -336,11 +347,11 @@ export default function KnowledgeCatalog({
             /{items.length} {t('已收藏', 'saved')}
           </span>
         </div>
-        {failed && (
+        {searching && failed && (
           <p role="status">
             {t(
-              '全文搜索暂不可用，仍可搜索标题与摘要。',
-              'Full-text search unavailable. Titles and summaries still work.'
+              '全文搜索暂不可用，仍可搜索标题、别名与摘要。',
+              'Full-text search unavailable. Titles, aliases and summaries still work.'
             )}{' '}
             <button onClick={() => setRetry((n) => n + 1)}>
               {t('重试', 'Retry')}
@@ -356,23 +367,44 @@ export default function KnowledgeCatalog({
                 'Try another term or clear filters. Missing coverage does not mean unsupported.'
               )}
             </p>
+            {chapter && matching.length > 0 ? (
+              <button onClick={() => setChapter('')}>
+                {t(
+                  `查看其他章节的 ${matching.length} 项结果`,
+                  `Show ${matching.length} results in other chapters`
+                )}
+              </button>
+            ) : (
+              searching &&
+              scoped.some((item) => !chapter || item.chapter === chapter) && (
+                <button
+                  onClick={() => {
+                    setQuery('');
+                    document.getElementById('docs-query')?.focus();
+                  }}
+                >
+                  {t('仅清除搜索词', 'Clear search only')}
+                </button>
+              )
+            )}
             <button onClick={reset}>{t('清除筛选', 'Clear filters')}</button>
           </section>
         )}
-        {chapters.map((c, n) => {
-          const rows = visible.filter((i) => i.chapter === c.id);
+        {groups.map(({ id, title, rows }, n) => {
           return (
             rows.length > 0 && (
               <section
                 className="knowledge-chapter"
-                key={c.id}
-                aria-labelledby={`chapter-${c.id}`}
+                key={id}
+                aria-labelledby={`chapter-${id}`}
               >
-                <header>
-                  <span className="chapter-number">
-                    {String(n + 1).padStart(2, '0')}
-                  </span>
-                  <h2 id={`chapter-${c.id}`}>{c.title}</h2>
+                <header className={searching ? 'sr-only' : undefined}>
+                  {!searching && (
+                    <span className="chapter-number">
+                      {String(n + 1).padStart(2, '0')}
+                    </span>
+                  )}
+                  <h2 id={`chapter-${id}`}>{title}</h2>
                   <span>{rows.length}</span>
                 </header>
                 <ul>
@@ -388,6 +420,16 @@ export default function KnowledgeCatalog({
                         </a>
                         <p>{item.description}</p>
                         <div className="knowledge-meta">
+                          {searching && (
+                            <span className="search-match">
+                              {
+                                chapters.find((c) => c.id === item.chapter)
+                                  ?.title
+                              }
+                              {' · '}
+                              {reasons[matches.get(item.id)!]}
+                            </span>
+                          )}
                           <span
                             title={item.languageIds
                               .map(
@@ -410,9 +452,6 @@ export default function KnowledgeCatalog({
                             <a href={topicHref(item.example.href)}>
                               {item.example.title}
                             </a>
-                          )}
-                          {hasTopic(preferences.favoriteIdioms, item.id) && (
-                            <span>{t('★ 已收藏', '★ Saved')}</span>
                           )}
                         </div>
                       </div>

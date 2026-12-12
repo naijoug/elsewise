@@ -163,6 +163,13 @@ test('search index failure preserves summaries and retry restores code search', 
   await expect(
     page.getByRole('status').filter({ hasText: '全文搜索暂不可用' })
   ).toContainText('全文搜索暂不可用');
+  const search = page.locator('#docs-query');
+  await search.fill('数组筛选');
+  await expect(cards(page).first()).toHaveAttribute(
+    'data-knowledge-id',
+    'array-filter'
+  );
+  await search.fill(term);
   await page.unroute('**/knowledge-index.json');
   await page.getByRole('button', { name: '重试', exact: true }).click();
   await expect(
@@ -1804,6 +1811,7 @@ test('ordered comparison survives sharing, navigation and filters without overwr
     const js = await view
       .locator('[data-language-card="javascript"]')
       .boundingBox();
+    expect(python.x).toBeGreaterThanOrEqual(0);
     expect(python.x).toBeLessThan(js.x);
     expect(new URL(view.url()).searchParams.get('compare')).toBe(
       'python,javascript'
@@ -1902,4 +1910,107 @@ test('language pages carry the pair to incomplete examples and recover on the ne
   await expandLanguagePicker(page);
   await page.getByRole('button', { name: 'Reset selection' }).click();
   expect(new URL(page.url()).searchParams.has('compare')).toBe(false);
+});
+
+test('ranked topic search keeps the pair and offers a scoped way out of empty results', async ({
+  page,
+}, testInfo) => {
+  const width = testInfo.project.name === 'mobile' ? 375 : 1280;
+  await page.setViewportSize({ width, height: 900 });
+  const requests = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/knowledge-index.json'))
+      requests.push(request.url());
+  });
+  await open(page, '?language=javascript&with=python');
+  const input = page.locator('#docs-query');
+  for (const [term, id] of [
+    ['筛偶数', 'array-filter'],
+    ['数组筛选', 'array-filter'],
+    ['Array.filter', 'array-filter'],
+    ['读文件', 'feature:read-text-file'],
+    ['读取文件', 'feature:read-text-file'],
+    ['HTTP 请求', 'feature:http-get'],
+    ['map', 'array-map'],
+  ]) {
+    await input.fill(term);
+    await expect(cards(page).first()).toHaveAttribute('data-knowledge-id', id);
+  }
+  await expect(cards(page).first().locator('.search-match')).toContainText(
+    '别名匹配'
+  );
+  await expect(cards(page).filter({ hasText: '记忆化' })).toHaveCount(1);
+  await expect(cards(page).first().locator('.knowledge-title')).toHaveAttribute(
+    'href',
+    /compare=javascript%2Cpython/
+  );
+  expect(requests).toHaveLength(1);
+  await expectNoHorizontalOverflow(page, width);
+  await page.screenshot({ path: testInfo.outputPath('ranked-map.png') });
+  await input.fill('数组筛选');
+  await page
+    .getByRole('navigation', { name: '知识章节' })
+    .getByRole('button', { name: /基础语法/ })
+    .click();
+  await expect(cards(page)).toHaveCount(0);
+  await page.getByRole('button', { name: /查看其他章节/ }).click();
+  await expect(cards(page).first()).toHaveAttribute(
+    'data-knowledge-id',
+    'array-filter'
+  );
+  await input.fill('absent-term-12345');
+  await page.getByRole('button', { name: '仅清除搜索词' }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.catalog-comparison select')).toHaveValue(
+    'python'
+  );
+  await expect(
+    page.locator('.knowledge-chapter').first().locator('h2')
+  ).toHaveText('基础语法');
+  await input.fill('filter');
+  await page.locator('.locale-switch').click();
+  await hydrated(page);
+  await expect(cards(page).first()).toHaveAttribute(
+    'data-knowledge-id',
+    'array-filter'
+  );
+  await expectEnglishProse(page);
+});
+
+test('language name jumps to a readable example without removing it or changing the source', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await open(page, 'idiom/array-filter/?compare=javascript,python');
+  const before = page.url();
+  const grid = page.locator('.code-grid');
+  const py = grid.locator('[data-language-card="python"]');
+  await page.getByRole('button', { name: '查看 Python 示例' }).click();
+  await expect(py.locator('h2 a')).toBeFocused();
+  await expect
+    .poll(() => grid.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(100);
+  await expect(grid.locator('[data-language-card]:visible')).toHaveCount(2);
+  expect(page.url()).toBe(before);
+  for (const card of await grid
+    .locator('[data-language-card]:visible > pre')
+    .all()) {
+    expect(
+      await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+    ).toBe(true);
+  }
+  const source = idioms
+    .find((item) => item.id === 'array-filter')
+    .implementations.find((entry) => entry.languageId === 'python').code;
+  expect(await py.locator('pre code').first().textContent()).toBe(source);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('jump-python.png') });
+  await page
+    .getByRole('button', { name: '查看 JavaScript 示例' })
+    .press('Enter');
+  await expect.poll(() => grid.evaluate((el) => el.scrollLeft)).toBe(0);
+  await page.getByRole('button', { name: '移除 JavaScript' }).click();
+  await expect(grid.locator('[data-language-card]:visible')).toHaveCount(1);
+  await expect(py).toBeVisible();
 });
