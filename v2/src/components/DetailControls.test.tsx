@@ -7,6 +7,7 @@ let host: HTMLDivElement, root: Root;
 ).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => {
   vi.resetModules();
+  history.replaceState(null, '', '/');
   localStorage.clear();
   host = document.createElement('div');
   document.body.append(host);
@@ -190,4 +191,23 @@ it('removes comparison chips and retains preferred languages unavailable on this
   expect(
     document.querySelector<HTMLElement>('[data-language-card="go"]')!.hidden
   ).toBe(true);
+});
+
+it('restores a shared selection before preferences without changing them', async () => {
+  const stored = JSON.stringify({
+    selectedLanguages: ['go'],
+    favoriteIdioms: ['a'],
+  });
+  localStorage.setItem('elsewise_preferences', stored);
+  history.replaceState(null, '', '/?compare=py,js,py,unknown');
+  await mount('en');
+  expect(host.querySelector('summary')?.textContent).toContain(
+    'Python, JavaScript'
+  );
+  expect(localStorage.getItem('elsewise_preferences')).toBe(stored);
+  act(() => {
+    history.replaceState(null, '', '/?compare=unknown');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  expect(button('Remove Go').disabled).toBe(true);
 });

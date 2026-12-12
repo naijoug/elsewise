@@ -38,6 +38,7 @@ const module = chapters.find(
       </header>
 
       <DetailControls
+        languages={languages.map(({ id, name }) => ({ id, name }))}
         idiomId={`feature:${id}`}
         subject={t.article.documentSubject}
         options={doc.entries.map((e) => ({
@@ -47,7 +48,6 @@ const module = chapters.find(
         locale={locale}
         client:load
       />
-
 
       <noscript>
         <p>{t.article.noScriptNotice}</p>
@@ -81,6 +81,7 @@ const module = chapters.find(
                     set:html={highlight(entry.code, language.id)}
                   /></pre>
               )}
+              {entry.code && <p class="execution-note">{t.article.notExecuted}</p>}
               <div class="implementation-body">
                 <p class="runtime-label">{entry.baseline}</p>
                 <p>{entry.summary}</p>
@@ -122,7 +123,7 @@ const module = chapters.find(
 
       {id === 'string-length' && <StringInputLimits locale={locale} />}
 
-      <section class="related-docs">
+      <section class="related-docs" data-reading-links>
         <h2>{t.article.continueReading}</h2>
         <ul>
           {doc.related

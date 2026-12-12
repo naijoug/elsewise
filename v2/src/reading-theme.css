@@ -1052,3 +1052,105 @@ main:has(.topic-heading, .directory-heading) {
   left: auto;
   right: 0;
 }
+
+.catalog-comparison {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.catalog-comparison .knowledge-language {
+  margin: 0;
+  color: var(--text);
+}
+.catalog-comparison select,
+.catalog-comparison summary {
+  font-size: inherit;
+  border-color: var(--control-border);
+  border-radius: 6px;
+  padding-inline: 10px;
+  background: var(--surface);
+  min-height: 44px;
+}
+.catalog-comparison select {
+  min-width: 0;
+  cursor: pointer;
+}
+.catalog-comparison .swap-languages {
+  font-size: 20px;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  width: 44px;
+  padding: 0;
+}
+.catalog-comparison .swap-languages:hover {
+  background: var(--tint);
+}
+.comparison-hint {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 4px;
+}
+.catalog-comparison .knowledge-language > div {
+  max-height: min(440px, 65vh);
+  overflow-y: auto;
+}
+.coverage-note {
+  color: var(--accent);
+}
+.knowledge-status {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .catalog-comparison[data-active='true'] {
+    order: 1;
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    position: relative;
+  }
+  .catalog-comparison[data-active='true'] .knowledge-language {
+    position: static;
+  }
+  .catalog-comparison[data-active='true'] .knowledge-language > div {
+    left: 0;
+    right: auto;
+    top: calc(100% + 4px);
+  }
+  .catalog-comparison select {
+    flex: 1;
+  }
+}
+.docs-article .comparison-missing {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 14px;
+}
+.example-contract {
+  margin-block: 18px 4px;
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 14px;
+  font-size: 14px;
+}
+.example-contract strong {
+  margin-inline-end: 12px;
+  color: var(--accent);
+}
+.example-contract code {
+  white-space: normal;
+  color: var(--text);
+}
+.example-contract p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.execution-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}

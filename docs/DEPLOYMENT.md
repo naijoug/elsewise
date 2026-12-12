@@ -74,7 +74,7 @@ GHP_BASE=/elsewise/ npm run preview
 预览与浏览器测试必须传入与构建一致的 `GHP_BASE`；`test:e2e` 使用已有产物，不重新构建。
 发布前应在目标路径检查首页、详情、收藏和直接刷新。已知详情路由直接返回静态 HTML（200，缺少尾斜杠由宿主重定向）；未知路由使用独立404页面（404）。
 
-[ci.yml](../.github/workflows/ci.yml) 在 main/develop 推送和对应 PR 时检查 lint、格式、测试、构建、输出文件和桌面/移动端浏览器交互。
+[ci.yml](../.github/workflows/ci.yml) 在 main/dev 推送和对应 PR 时检查 lint、格式、测试、构建、输出文件和桌面/移动端浏览器交互。
 PR 使用 preview 环境构建并上传 artifact，不会创建在线预览站点或发布预览链接。
 CI 构建和 Pages 发布构建的路径/环境可能不同，应以最终发布产物的检查为准。
 

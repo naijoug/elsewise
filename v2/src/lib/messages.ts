@@ -46,6 +46,11 @@ export interface Messages {
   };
   article: {
     backToDirectory: string;
+    notExecuted: string;
+    exampleResult: string;
+    filterBehavior: string;
+    filterOwnership: string;
+    mapBehavior: string;
     unrunDisclaimer: string;
     idiomDisclaimer: string;
     noScriptNotice: string;
@@ -131,6 +136,13 @@ const zhMessages: Messages = {
   },
   article: {
     backToDirectory: '知识目录',
+    notExecuted: '示例代码 · 本站未执行',
+    exampleResult: '预期结果',
+    filterBehavior: '按原顺序把偶数放入新集合，不在原集合中删除元素。',
+    filterOwnership:
+      '这里的 into_iter() 会取得原向量的所有权，后续不能再使用原向量。',
+    mapBehavior:
+      '将每个数乘以 2，按原顺序写入新集合。元素数量不变，原集合保留。',
     unrunDisclaimer: '示例未在此执行；尚未提供的实现不代表语言不支持。',
     idiomDisclaimer:
       '这里只列出已收录实现，未收录不代表不支持。输出为静态示例，不是现场执行结果。',
@@ -222,6 +234,14 @@ const enMessages: Messages = {
   },
   article: {
     backToDirectory: 'Knowledge directory',
+    notExecuted: 'Example code · Not run here',
+    exampleResult: 'Expected result',
+    filterBehavior:
+      'Keep even numbers in order in a new collection without deleting items in place.',
+    filterOwnership:
+      'Here, into_iter() takes ownership of the vector. You cannot reuse the original vector afterwards.',
+    mapBehavior:
+      'Double each number in order and build a new collection of the same length. The original collection stays intact.',
     unrunDisclaimer:
       'Examples have not been run here. An implementation not yet provided does not mean the language lacks support.',
     idiomDisclaimer:

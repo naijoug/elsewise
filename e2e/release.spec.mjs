@@ -1674,8 +1674,17 @@ test('Unicode input comparison has localized static evidence and checks native e
       'UTF-16 code units',
     ],
   ]) {
-    await page.goto(path);
+    await open(page, `${path}?compare=javascript,python`);
     const section = page.getByRole('region', { name: title });
+    const { sources } = JSON.parse(
+      readFileSync(new URL('../v2/src/data/text-input-limits.json', import.meta.url))
+    );
+    expect(
+      await section.getByRole('link').evaluateAll((links) => links.map((link) => link.href))
+    ).toEqual(sources.map((source) => source.url));
+    await expect(
+      page.locator('[data-reading-links] a').first()
+    ).toHaveAttribute('href', /[?]compare=javascript%2Cpython$/);
     await expect(section.getByText(value, { exact: true })).toBeVisible();
     await expect(
       section.getByRole('link', { name: 'WHATWG HTML — maxlength' })
@@ -1725,4 +1734,172 @@ test('Chromium composition keeps temporary Pinyin distinct from the committed ti
   } finally {
     await session.detach();
   }
+});
+
+test('ordered comparison survives sharing, navigation and filters without overwriting preferences', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const width = testInfo.project.name === 'mobile' ? 375 : 1280;
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'elsewise_preferences',
+      JSON.stringify({
+        selectedLanguages: ['rust'],
+        favoriteIdioms: ['array-filter'],
+        theme: 'dark',
+      })
+    )
+  );
+  await open(page);
+  const picker = page.locator('.knowledge-language');
+  await picker.locator('summary').click();
+  await picker.getByRole('button', { name: 'JavaScript', exact: true }).click();
+  await picker.locator('summary').press('Escape');
+  const target = page.getByRole('combobox', { name: '对照语言' });
+  await target.press('p');
+  await expect(target).toHaveValue('python');
+  const count = [
+    ...documents,
+    ...idioms.filter((item) => item.id !== 'closure'),
+  ].filter((item) =>
+    ['javascript', 'python'].every((lang) =>
+      (item.entries || item.implementations).some(
+        (entry) => entry.languageId === lang
+      )
+    )
+  ).length;
+  await expect(cards(page)).toHaveCount(count);
+  await expect(page.locator('.knowledge-status')).toContainText(
+    `${count} 个共同知识点`
+  );
+  await expect(
+    page.locator('[data-knowledge-id="feature:generics"]')
+  ).toContainText('JavaScript · 该机制不适用');
+  await page.getByRole('button', { name: '交换对照顺序' }).click();
+  await expect(cards(page)).toHaveCount(count);
+  await expect(target).toHaveValue('javascript');
+  await expectNoHorizontalOverflow(page, width);
+  await page.screenshot({
+    path: testInfo.outputPath('comparison-directory.png'),
+  });
+  await savedFilter(page).click();
+  await page.locator('#docs-query').fill('数组过滤');
+  await expect(cards(page)).toHaveCount(1);
+  await page.reload();
+  await hydrated(page);
+  await expect(target).toHaveValue('javascript');
+  await expect(page.locator('.knowledge-language summary')).toHaveText(
+    'Python'
+  );
+  await expect(cards(page)).toHaveCount(1);
+  await page.locator('.knowledge-title').click();
+  await hydrated(page);
+  const assertOrder = async (view) => {
+    await expect(view.locator('[data-language-card]:visible')).toHaveCount(2);
+    const python = await view
+      .locator('[data-language-card="python"]')
+      .boundingBox();
+    const js = await view
+      .locator('[data-language-card="javascript"]')
+      .boundingBox();
+    expect(python.x).toBeLessThan(js.x);
+    expect(new URL(view.url()).searchParams.get('compare')).toBe(
+      'python,javascript'
+    );
+  };
+  await assertOrder(page);
+  await expect(page.locator('.example-contract')).toContainText(
+    '不在原集合中删除元素'
+  );
+  await expect(
+    page.locator('[data-language-card="php"] .implementation-body')
+  ).toContainText('array_values');
+  await expect(page.locator('.execution-note:visible')).toHaveCount(2);
+  await expectNoHorizontalOverflow(page, width);
+  await page.screenshot({ path: testInfo.outputPath('comparison-filter.png') });
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('elsewise_preferences'))
+          .selectedLanguages
+    )
+  ).toEqual(['rust']);
+  const context = await browser.newContext();
+  try {
+    const guest = await context.newPage();
+    await open(guest, page.url());
+    await assertOrder(guest);
+    await guest.locator('.locale-switch').click();
+    await hydrated(guest);
+    await assertOrder(guest);
+    await expect(guest.locator('.example-contract')).toContainText(
+      'even numbers'
+    );
+    await expect(
+      guest.locator('[data-language-card="rust"] .implementation-body')
+    ).toContainText('ownership');
+    await guest.locator('.docs-sidebar summary').click();
+    await guest
+      .locator('.docs-sidebar li a[href*="/feature/sequence-collections/"]')
+      .click();
+    await hydrated(guest);
+    await assertOrder(guest);
+    await expect(
+      guest.locator('.execution-note:visible').first()
+    ).toContainText('Not run here');
+    await guest.locator('.topic-path > a').click();
+    await hydrated(guest);
+    await expect(guest.locator('.catalog-comparison select')).toHaveValue(
+      'javascript'
+    );
+    await expect(guest.locator('.knowledge-status')).toContainText(
+      'shared topics'
+    );
+  } finally {
+    await context.close();
+  }
+  await page.goBack();
+  await hydrated(page);
+  await expect(cards(page)).toHaveCount(1);
+  await expect(target).toHaveValue('javascript');
+  await page.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(target).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(documents.length + idioms.length - 1);
+});
+
+test('language pages carry the pair to incomplete examples and recover on the next topic', async ({
+  page,
+}) => {
+  await open(page, 'language/go/?language=python');
+  await page
+    .locator('[data-knowledge-id="feature:closures"] .knowledge-meta a')
+    .click();
+  await hydrated(page);
+  await expect(page.locator('.comparison-missing')).toContainText('Go');
+  await expect(page.locator('[data-language-card]:visible')).toHaveCount(1);
+  await expect(page.locator('[data-language-card="python"]')).toBeVisible();
+  await page.locator('.docs-sidebar summary').click();
+  await page.locator('.docs-sidebar li a[href*="/feature/closures/"]').click();
+  await hydrated(page);
+  await expect(page.locator('[data-language-card]:visible')).toHaveCount(2);
+  await expect(page.locator('.comparison-missing')).toHaveCount(0);
+  await open(page, 'feature/rust-ownership/?compare=go,python');
+  await expect(page.locator('.comparison-missing')).toContainText(
+    '当前显示默认示例'
+  );
+  await expect(page.locator('[data-language-card="rust"]')).toBeVisible();
+  await open(page, 'en/idiom/array-map/?compare=python,python,unknown,go');
+  await expect(page.locator('.example-contract')).toContainText(
+    'Double each number'
+  );
+  await page.getByRole('button', { name: 'Remove Go' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Remove Python' })
+  ).toBeDisabled();
+  expect(new URL(page.url()).searchParams.get('compare')).toBe('python');
+  await expandLanguagePicker(page);
+  await page.getByRole('button', { name: 'Reset selection' }).click();
+  expect(new URL(page.url()).searchParams.has('compare')).toBe(false);
 });
