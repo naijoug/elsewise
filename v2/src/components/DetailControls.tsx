@@ -133,14 +133,34 @@ export default function DetailControls({
         {selected.map((id) => {
           const name = options.find((option) => option.id === id)!.name;
           return (
-            <button
-              key={id}
-              disabled={selected.length === 1}
-              aria-label={text(locale, `移除 ${name}`, `Remove ${name}`)}
-              onClick={() => toggle(id)}
-            >
-              {name} <span aria-hidden="true">×</span>
-            </button>
+            <div key={id} className="selection-chip">
+              <button
+                aria-label={text(
+                  locale,
+                  `查看 ${name} 示例`,
+                  `View ${name} example`
+                )}
+                onClick={() => {
+                  const heading = document.getElementById(`heading-${id}`);
+                  const card = heading?.closest<HTMLElement>(
+                    '[data-language-card]'
+                  );
+                  const grid = card?.closest<HTMLElement>('.code-grid');
+                  if (grid && card) grid.scrollLeft = card.offsetLeft;
+                  heading?.querySelector('a')?.focus();
+                }}
+              >
+                {name}
+              </button>
+              <button
+                className="remove-language"
+                disabled={selected.length === 1}
+                aria-label={text(locale, `移除 ${name}`, `Remove ${name}`)}
+                onClick={() => toggle(id)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
           );
         })}
       </div>
