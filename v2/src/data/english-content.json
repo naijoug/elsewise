@@ -24,7 +24,8 @@
               "title": "Array.prototype.map()",
               "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Array/map"
             }
-          ]
+          ],
+          "pitfall": "Array.from can transform while collecting. Unlike map, it passes undefined for empty slots in sparse arrays."
         },
         "python": {
           "explanation": "Use a list comprehension to transform an array.",
@@ -34,7 +35,8 @@
             "Readable",
             "Good performance",
             "Concise"
-          ]
+          ],
+          "pitfall": "map returns an iterator. Materialize a list to traverse the result more than once."
         },
         "go": {
           "explanation": "Go has no built-in map function; implement the transformation explicitly with a for loop.",
@@ -47,7 +49,8 @@
           "cons": [
             "Longer code",
             "Requires manual management"
-          ]
+          ],
+          "pitfall": "Indexed assignment needs length. For append, reserve capacity with zero initial length."
         },
         "rust": {
           "explanation": "Use the iterator map method and collect to gather the results.",
@@ -57,7 +60,8 @@
             "Zero-cost abstraction",
             "Type safety",
             "Lazy evaluation"
-          ]
+          ],
+          "pitfall": "Borrowing retains the vector. A map iterator needs a consumer to build a new vector."
         },
         "ruby": {
           "explanation": "Use map with a block to transform the elements.",
@@ -67,7 +71,8 @@
             "Elegant syntax",
             "Concise",
             "Expressive"
-          ]
+          ],
+          "pitfall": "collect aliases map. The bang form map! mutates the receiver."
         },
         "php": {
           "explanation": "Use the built-in array_map function with an arrow function to transform an array.",
@@ -83,7 +88,8 @@
               "title": "array_map - PHP Manual",
               "url": "https://www.php.net/manual/en/function.array-map.php"
             }
-          ]
+          ],
+          "pitfall": "Appending reindexes the output. Single-array array_map preserves keys."
         },
         "cpp": {
           "explanation": "Use std::transform with a lambda to map each element of a container.",
@@ -102,7 +108,33 @@
               "title": "std::transform - cppreference",
               "url": "https://en.cppreference.com/w/cpp/algorithm/transform"
             }
-          ]
+          ],
+          "pitfall": "Writing through begin() needs existing elements. reserve alone changes capacity, not size."
+        },
+        "typescript": {
+          "explanation": "The readonly array type prevents edits through this reference. map doubles each value.",
+          "output": "[2, 4, 6, 8, 10]",
+          "pitfall": "Array.from can transform while collecting. Unlike map, it passes undefined for empty slots in sparse arrays."
+        },
+        "java": {
+          "explanation": "In Java 21, Stream.map runs when toList consumes the stream. The resulting list is unmodifiable.",
+          "output": "[2, 4, 6, 8, 10]",
+          "pitfall": "Use ArrayList for a mutable result. Stream.toList produces an unmodifiable list."
+        },
+        "csharp": {
+          "explanation": "C# 12 uses LINQ Select to transform each element. ToArray enumerates the query into a new array.",
+          "output": "[2, 4, 6, 8, 10]",
+          "pitfall": "ConvertAll takes an array. Select accepts a sequence and runs when enumerated."
+        },
+        "swift": {
+          "explanation": "The closure receives each element as $0. map returns an array of the same length.",
+          "output": "[2, 4, 6, 8, 10]",
+          "pitfall": "lazy defers the transform until the outer Array consumes the sequence."
+        },
+        "kotlin": {
+          "explanation": "List.map eagerly creates a new list. The current number is available as it.",
+          "output": "[2, 4, 6, 8, 10]",
+          "pitfall": "A sequence is lazy until the terminal operation. For one step on a short list, map alone is simpler."
         }
       },
       "paradigms": [
@@ -168,6 +200,34 @@
             "Explicit call boundaries",
             "Handling by exception type"
           ]
+        },
+        "python": {
+          "explanation": "Validate the divisor and catch only ValueError. Unrelated exceptions propagate.",
+          "output": "divisor cannot be zero"
+        },
+        "typescript": {
+          "explanation": "Reject zero explicitly. Narrow an unknown caught value before reading its message.",
+          "output": "divisor cannot be zero"
+        },
+        "swift": {
+          "explanation": "The throws signature exposes failure. Handle the specific enum case before the fallback catch.",
+          "output": "divisor cannot be zero"
+        },
+        "csharp": {
+          "explanation": "Check zero before floating-point division and handle only DivideByZeroException.",
+          "output": "divisor cannot be zero"
+        },
+        "ruby": {
+          "explanation": "Use raise for invalid input and rescue the expected argument error at the call site.",
+          "output": "divisor cannot be zero"
+        },
+        "kotlin": {
+          "explanation": "require checks the precondition and throws IllegalArgumentException when it fails.",
+          "output": "divisor cannot be zero"
+        },
+        "cpp": {
+          "explanation": "Report invalid input with a standard exception and catch it by const reference.",
+          "output": "divisor cannot be zero"
         }
       },
       "paradigms": [
@@ -259,7 +319,8 @@
             "Concise",
             "Immutability",
             "Chainable"
-          ]
+          ],
+          "pitfall": "An empty array in flatMap drops a value. filter(Boolean) also drops zero, so it is not an even-number test."
         },
         "python": {
           "explanation": "Use a list comprehension with a conditional expression to filter elements.",
@@ -269,7 +330,8 @@
             "Readable",
             "Excellent performance",
             "Concise"
-          ]
+          ],
+          "pitfall": "filter returns an iterator. Convert it to a list if you need to revisit the values."
         },
         "rust": {
           "explanation": "Use the iterator filter method to select elements.",
@@ -279,7 +341,8 @@
             "Zero-cost abstraction",
             "Type safety",
             "Lazy evaluation"
-          ]
+          ],
+          "pitfall": "Copying i32 values retains the source vector. copied requires Copy elements."
         },
         "kotlin": {
           "explanation": "Use the higher-order filter function with a lambda expression.",
@@ -289,7 +352,8 @@
             "Concise",
             "Type safety",
             "Expressive"
-          ]
+          ],
+          "pitfall": "filterNot keeps values for which the test is false. A nonzero remainder also catches negative odd numbers."
         },
         "php": {
           "explanation": "array_filter selects elements by a predicate; array_values resets numeric indices.",
@@ -301,7 +365,8 @@
           ],
           "cons": [
             "Preserving keys by default can cause surprises"
-          ]
+          ],
+          "pitfall": "array_filter retains keys. Ensure consecutive numeric indices before encoding the result as a JSON array."
         },
         "cpp": {
           "explanation": "Use std::copy_if with back_inserter to append matching elements to the target container.",
@@ -310,7 +375,38 @@
           "pros": [
             "Consistent with STL generic algorithms",
             "Efficient"
-          ]
+          ],
+          "pitfall": "Append to a separate vector. Appending to the source can invalidate iterators."
+        },
+        "typescript": {
+          "explanation": "The readonly array type prevents edits through this reference. filter keeps even values in order.",
+          "output": "[2, 4, 6]",
+          "pitfall": "An empty array in flatMap drops a value. filter(Boolean) also drops zero, so it is not an even-number test."
+        },
+        "java": {
+          "explanation": "In Java 21, Stream.filter runs when toList consumes the stream. The resulting list is unmodifiable.",
+          "output": "[2, 4, 6]",
+          "pitfall": "Accumulate into a separate list rather than deleting elements during iteration."
+        },
+        "csharp": {
+          "explanation": "C# 12 uses LINQ Where to select even values. ToArray enumerates the query into a new array.",
+          "output": "[2, 4, 6]",
+          "pitfall": "FindAll returns an array. Where builds a query. Use ToArray to capture the results."
+        },
+        "swift": {
+          "explanation": "The closure receives each element as $0. filter keeps even values in their original order.",
+          "output": "[2, 4, 6]",
+          "pitfall": "compactMap drops nil and can transform values. Use filter for a plain predicate."
+        },
+        "go": {
+          "explanation": "Append even numbers to a separate slice. Start with zero length and reserve capacity to avoid leading zeros.",
+          "output": "[2 4 6]",
+          "pitfall": "With no matches this variant leaves a nil slice. The main example allocates a non-nil empty slice."
+        },
+        "ruby": {
+          "explanation": "select returns a new array containing the values for which even? is true.",
+          "output": "[2, 4, 6]",
+          "pitfall": "reject excludes matches, reversing the predicate used by select."
         }
       },
       "paradigms": [
@@ -462,6 +558,17 @@
             "Explicit suspension points",
             "Combines naturally with throws error handling"
           ]
+        },
+        "typescript": {
+          "explanation": "Declare the result as a Promise. Awaiting a resolved promise illustrates resumption without a network request.",
+          "output": "u1"
+        },
+        "rust": {
+          "explanation": "Rust 2021 library fragment. Calling an async function creates a future. An executor must poll display() to run it. No runtime is bundled."
+        },
+        "kotlin": {
+          "explanation": "Kotlin/JVM can call a suspend function directly from a suspending entry point. This example returns immediately and starts no new thread.",
+          "output": "u1"
         }
       },
       "paradigms": [

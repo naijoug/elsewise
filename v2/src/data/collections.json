@@ -42,7 +42,8 @@
           "baseline": "Node.js 22; built-in Array",
           "versionNotes": "Uses a dense array; sparse-array length includes holes, not just assigned elements. Example not executed; statically checked against official documentation.",
           "summary": "Create with a literal, append with push, read index 0, inspect length, and iterate in index order with for...of."
-        }
+        },
+        "shortForm": "colors.push(\"green\")\ncolors[0]\ncolors.length"
       },
       {
         "languageId": "typescript",
@@ -87,7 +88,8 @@
           "baseline": "TypeScript 5.3; target ES2022; run emitted JavaScript on Node.js 22",
           "versionNotes": "Use default libs (or ES2022 plus console declarations). Types do not change runtime array semantics; length still includes holes. Example not executed; statically checked against official documentation.",
           "summary": "Annotate elements with string[]; use push, indexing, length, and for...of on the built-in array."
-        }
+        },
+        "shortForm": "colors.push(\"green\")\ncolors[0]\ncolors.length"
       },
       {
         "languageId": "python",
@@ -114,7 +116,8 @@
           "baseline": "Python 3.12; built-in list",
           "versionNotes": "Lists use zero-based indexing; len counts elements, and out-of-range indexing raises IndexError. Example not executed; statically checked against official documentation.",
           "summary": "Create a list literal, append an item, read index 0, get len, and traverse in list order."
-        }
+        },
+        "shortForm": "colors.append(\"green\")\ncolors[0]\nlen(colors)"
       },
       {
         "languageId": "go",
@@ -153,7 +156,8 @@
           "baseline": "Go 1.22; standard library",
           "summary": "Use a growable slice, not a fixed-size array. Save append’s result. Indexing is zero-based and panics out of bounds; range follows increasing indexes.",
           "versionNotes": "Standalone main.go; uses features available in Go 1.22. Example not executed."
-        }
+        },
+        "shortForm": "stops = append(stops, \"green\")\nstops[0]\nlen(stops)"
       },
       {
         "languageId": "rust",
@@ -180,7 +184,8 @@
           "baseline": "Rust 1.56+; edition 2021; standard library",
           "summary": "Vec is growable, unlike a fixed-size array. push appends, len counts, and iter borrows in sequence order. Indexing panics out of bounds; get offers optional access.",
           "versionNotes": "Standalone main.rs with --edition=2021; no external crates. Example not executed."
-        }
+        },
+        "shortForm": "stops.push(\"green\")\nstops[0]\nstops.len()"
       },
       {
         "languageId": "java",
@@ -213,7 +218,8 @@
           "baseline": "Java 17; JDK standard-library ArrayList.",
           "summary": "Create a mutable ordered ArrayList; append with add, read the first item with get(0), count with size, and iterate in list order with enhanced for.",
           "versionNotes": "Save the class as Main.java. ArrayList grows; Arrays.asList is a fixed-size view and cannot append. List.of is unmodifiable, not deeply immutable. Example not executed."
-        }
+        },
+        "shortForm": "colors.add(\"green\")\ncolors.get(0)\ncolors.size()"
       },
       {
         "languageId": "csharp",
@@ -252,7 +258,8 @@
           "baseline": "C# 12 / .NET 8; System.Collections.Generic.List<T>.",
           "summary": "Create List<string> with a collection initializer; Add appends, [0] reads the first item, Count gives its size, and foreach visits list order.",
           "versionNotes": "Complete Main entry point; no third-party dependencies. List<T> grows, while an array instance has fixed length. IReadOnlyList<T> is a read-only access interface, not an immutability guarantee for the underlying object or its elements. Example not executed."
-        }
+        },
+        "shortForm": "colors.Add(\"green\")\ncolors[0]\ncolors.Count"
       },
       {
         "languageId": "ruby",
@@ -273,7 +280,8 @@
           "baseline": "Ruby 3.3; built-in Array",
           "versionNotes": "Indexes start at 0; length counts all elements including nil. An out-of-range single-index read returns nil. Example not executed; statically checked against official documentation.",
           "summary": "Create an array literal, append with <<, read index 0, inspect length, and traverse in order with each."
-        }
+        },
+        "shortForm": "colors << \"green\"\ncolors[0]\ncolors.length"
       },
       {
         "languageId": "php",
@@ -306,7 +314,8 @@
           "baseline": "PHP 8.2; built-in array using consecutive zero-based integer keys.",
           "summary": "Create a list-like array with [], append with $names[], read [0], count with count, and traverse array order with foreach.",
           "versionNotes": "PHP array is an ordered map, not a fixed-length array. This example neither deletes nor manually changes integer keys. General arrays need not have consecutive keys; count counts entries, not the largest index plus one. Example not executed."
-        }
+        },
+        "shortForm": "$colors[] = 'green'\n$colors[0]\ncount($colors)"
       },
       {
         "languageId": "swift",
@@ -327,7 +336,8 @@
           "baseline": "Swift 5.9; standard library",
           "summary": "Array ([T]) is ordered and growable, not fixed-size. append adds, count measures, subscripts are zero-based, and for-in preserves order. Out-of-bounds subscripts cause a runtime error.",
           "versionNotes": "Standalone main.swift with a top-level entry point; no Foundation import. Use var to permit appending. Example not executed."
-        }
+        },
+        "shortForm": "stops.append(\"green\")\nstops[0]\nstops.count"
       },
       {
         "languageId": "kotlin",
@@ -354,7 +364,8 @@
           "baseline": "Kotlin 1.9 / JVM; Kotlin standard-library MutableList.",
           "summary": "mutableListOf creates a mutable ordered list; add appends, [0] uses a zero-based index, size counts items, and for visits list order.",
           "versionNotes": "Uses APIs available in 1.9. Array has fixed length; MutableList can grow. List is a read-only interface, not an immutability guarantee. val only prevents reference reassignment. Example not executed."
-        }
+        },
+        "shortForm": "colors.add(\"green\")\ncolors[0]\ncolors.size"
       },
       {
         "languageId": "cpp",
@@ -381,7 +392,8 @@
           "baseline": "C++20; standard library",
           "summary": "vector grows; array has fixed size. push_back appends, size counts, and range-for follows element order. at checks indexes and throws out_of_range; operator[] does not provide this check.",
           "versionNotes": "Standalone .cpp; enable C++20 in compiler and library. Sources are the rolling working draft, not the published ISO standard. Example not executed."
-        }
+        },
+        "shortForm": "stops.push_back(\"green\")\nstops.at(0)\nstops.size()"
       }
     ],
     "en": {
@@ -433,7 +445,8 @@
           "baseline": "Node.js 22; built-in Map",
           "versionNotes": "get returns undefined for missing keys; use has to distinguish absence from stored undefined/null. Iteration follows insertion order; updates keep position. Example not executed; statically checked against official documentation.",
           "summary": "Use new Map, set, has, get, and for...of entry iteration—not ordinary object properties."
-        }
+        },
+        "shortForm": "stock.has(\"missing\")\nstock.get(\"missing\")"
       },
       {
         "languageId": "typescript",
@@ -478,7 +491,8 @@
           "baseline": "TypeScript 5.3; target ES2022; run emitted JavaScript on Node.js 22",
           "versionNotes": "Default libs include Map. Custom libs need ES2015+ collection/iterator declarations and console types. has does not narrow the result of get to exclude undefined. Example not executed; statically checked against official documentation.",
           "summary": "Annotate Map<string, number | undefined>; write with set, test with has, read with get, and iterate entries in insertion order."
-        }
+        },
+        "shortForm": "stock.has(\"missing\")\nstock.get(\"missing\")"
       },
       {
         "languageId": "python",
@@ -505,7 +519,8 @@
           "baseline": "Python 3.12; built-in dict",
           "versionNotes": "Use in for presence, even for None values. Missing [] raises KeyError; get defaults to None. Insertion order is guaranteed since 3.7; updates retain position. Example not executed; statically checked against official documentation.",
           "summary": "Create with {}, assign by key, test with in, read with [], and iterate key-value pairs using items()."
-        }
+        },
+        "shortForm": "\"missing\" in stock\nstock.get(\"missing\")"
       },
       {
         "languageId": "go",
@@ -538,7 +553,8 @@
           "baseline": "Go 1.22; standard library",
           "summary": "Assignment inserts or replaces. Comma-ok distinguishes missing keys from stored zero values. Missing reads return zero; iteration order is unspecified.",
           "versionNotes": "Standalone main.go; initialize the map before writing because nil maps reject writes. Example not executed."
-        }
+        },
+        "shortForm": "missing, exists := stock[\"missing\"]"
       },
       {
         "languageId": "rust",
@@ -565,7 +581,8 @@
           "baseline": "Rust 1.56+; edition 2021; standard library",
           "summary": "insert adds or replaces; contains_key checks membership. get returns Option<&V>, with None for absence rather than zero. Borrowed iteration preserves the map but has arbitrary order.",
           "versionNotes": "Standalone main.rs with --edition=2021; import HashMap from std. Example not executed."
-        }
+        },
+        "shortForm": "stock.contains_key(\"apples\")\nstock.get(\"missing\")"
       },
       {
         "languageId": "java",
@@ -592,7 +609,8 @@
           "baseline": "Java 17; JDK standard-library LinkedHashMap.",
           "summary": "Use put to insert or replace, containsKey to distinguish absence from a stored null, get to read, and entrySet to iterate over entries.",
           "versionNotes": "Save the class as Main.java. Default LinkedHashMap iterates in key insertion order; HashMap does not guarantee order. This implementation permits null values. Example not executed."
-        }
+        },
+        "shortForm": "stock.containsKey(\"missing\")\nstock.get(\"apples\")"
       },
       {
         "languageId": "csharp",
@@ -619,7 +637,8 @@
           "baseline": "C# 12 / .NET 8; Dictionary<string, int?>.",
           "summary": "Indexer assignment inserts or replaces; ContainsKey tests membership. TryGetValue returns a found flag plus the value, distinguishing absence even when null is stored. foreach reads key/value pairs.",
           "versionNotes": "Complete Main entry point. Dictionary's public contract does not guarantee enumeration order; do not rely on observed insertion order. int? explicitly permits null values. Example not executed."
-        }
+        },
+        "shortForm": "stock.TryGetValue(\"apples\", out int? score)"
       },
       {
         "languageId": "ruby",
@@ -640,7 +659,8 @@
           "baseline": "Ruby 3.3; built-in Hash",
           "versionNotes": "key? distinguishes absence from nil. With this unchanged default, missing [] returns nil. Hash iterates in insertion order; updates keep position. Example not executed; statically checked against official documentation.",
           "summary": "Create with {}, write with []=, test with key?, read with [], and iterate key-value pairs with each."
-        }
+        },
+        "shortForm": "stock.key?(\"missing\")\nstock[\"missing\"]"
       },
       {
         "languageId": "php",
@@ -673,7 +693,8 @@
           "baseline": "PHP 8.2; built-in associative array.",
           "summary": "Create with key => value and insert or replace using brackets. array_key_exists distinguishes absence from null, unlike isset, which is false for null. foreach retrieves keys and values.",
           "versionNotes": "array preserves entry order. Keys are integers or strings, with coercions such as numeric-string conversion; this example uses nonnumeric strings. Reading a missing key emits E_WARNING in PHP 8, so check existence first. Example not executed."
-        }
+        },
+        "shortForm": "array_key_exists('missing', $stock)"
       },
       {
         "languageId": "swift",
@@ -694,7 +715,8 @@
           "baseline": "Swift 5.9; standard library",
           "summary": "Subscript assignment inserts or replaces. Reads return Optional, with nil for missing keys rather than zero. Compare with nil for membership and use if let to unwrap. Dictionary iteration yields pairs without an ordering guarantee.",
           "versionNotes": "Standalone main.swift; values are nonoptional Int and reads use optional binding. Example not executed."
-        }
+        },
+        "shortForm": "stock[\"apples\"] != nil\nstock[\"missing\"] == nil"
       },
       {
         "languageId": "kotlin",
@@ -739,7 +761,8 @@
           "baseline": "Kotlin 1.9 / JVM; standard-library linkedMapOf.",
           "summary": "Bracket assignment inserts or replaces; containsKey distinguishes absence from null. Brackets read values, and a destructuring for loop visits key/value pairs.",
           "versionNotes": "linkedMapOf returns a mutable LinkedHashMap with insertion-order iteration. Map is a read-only interface, not an underlying immutability guarantee; Int? permits null. The example avoids newer APIs in rolling documentation. Example not executed."
-        }
+        },
+        "shortForm": "stock.containsKey(\"missing\")\nstock[\"apples\"]"
       },
       {
         "languageId": "cpp",
@@ -772,7 +795,8 @@
           "baseline": "C++20; standard library",
           "summary": "unordered_map has unspecified iteration order. Subscript assignment inserts or replaces; reading a missing key with operator[] also inserts a value-initialized value (0 for int). contains and at do not insert; at throws on absence.",
           "versionNotes": "Standalone .cpp; contains requires C++20. The rolling draft is supplemented by Microsoft implementation documentation for version support. Example not executed."
-        }
+        },
+        "shortForm": "stock.contains(\"pears\")\nstock.at(\"pears\")"
       }
     ],
     "en": {

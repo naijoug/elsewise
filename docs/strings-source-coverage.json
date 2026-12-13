@@ -1,10 +1,10 @@
 {
-  "checkedAt": "2026-11-05",
+  "checkedAt": "2026-12-12",
   "canonicalTaskIds": [
     "string-length"
   ],
   "authority": "v2/src/data/strings.json is the repository-authored canonical source; no external handbook or generated snapshot edits.",
-  "scope": "Reviewed subset of four languages and three runtime contracts. Only the listed sections were reviewed; no full-manual or unsupported-language claims.",
+  "scope": "All 12 registered languages. Original four entries retain their review dates. Additional sections checked 2026-12-12.",
   "execution": "Original illustrative snippets, not compiled or executed. Numeric comparisons are derived from documented encoding rules, not captured runtime output. Application tests do not count as snippet execution.",
   "textInputLimits": {
     "checkedAt": "2026-12-10",
@@ -140,6 +140,138 @@
       "runtimeValidation": "not executed",
       "platform": "No OS-specific behavior used",
       "boundary": "Valid Unicode samples only. Counts UTF-16 code units, code points, and UTF-8 bytes; no normalization, grapheme segmentation, memory-size measurement, or display-width calculation."
+    },
+    {
+      "languageId": "rust",
+      "documentationVersion": "Rust 1.75 · edition 2021",
+      "reviewedSections": [
+        {
+          "title": "Rust · str",
+          "url": "https://doc.rust-lang.org/std/primitive.str.html",
+          "section": "encode_utf16, chars, len",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "java",
+      "documentationVersion": "Java 21",
+      "reviewedSections": [
+        {
+          "title": "Java SE 21 · String",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+          "section": "length, codePointCount, getBytes(Charset)",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "csharp",
+      "documentationVersion": "C# 12 · .NET 8",
+      "reviewedSections": [
+        {
+          "title": ".NET · Character encoding",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-encoding-introduction",
+          "section": "UTF-16 and Rune",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": ".NET · Encoding.GetByteCount",
+          "url": "https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.getbytecount",
+          "section": "GetByteCount(String)",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "ruby",
+      "documentationVersion": "Ruby 3.2 · UTF-8",
+      "reviewedSections": [
+        {
+          "title": "Ruby 3.2 · String",
+          "url": "https://docs.ruby-lang.org/en/3.2/String.html",
+          "section": "encode, bytesize, codepoints",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "php",
+      "documentationVersion": "PHP 8.3 · mbstring",
+      "reviewedSections": [
+        {
+          "title": "PHP · mb_convert_encoding",
+          "url": "https://www.php.net/manual/en/function.mb-convert-encoding.php",
+          "section": "mb_convert_encoding",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": "PHP · mb_strlen",
+          "url": "https://www.php.net/manual/en/function.mb-strlen.php",
+          "section": "mb_strlen",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": "PHP · strlen",
+          "url": "https://www.php.net/manual/en/function.strlen.php",
+          "section": "strlen",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "swift",
+      "documentationVersion": "Swift 5.9",
+      "reviewedSections": [
+        {
+          "title": "The Swift Programming Language · Strings and Characters",
+          "url": "https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/StringsAndCharacters.md",
+          "section": "Unicode Representations of Strings",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "kotlin",
+      "documentationVersion": "Kotlin 1.9 · JVM 21",
+      "reviewedSections": [
+        {
+          "title": "Kotlin · Characters",
+          "url": "https://kotlinlang.org/docs/characters.html",
+          "section": "UTF-16 code units",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": "Kotlin · encodeToByteArray",
+          "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.text/encode-to-byte-array.html",
+          "section": "UTF-8 encoding",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": "Java SE 21 · Character",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html",
+          "section": "codePointCount(CharSequence, int, int)",
+          "checkedAt": "2026-12-12"
+        }
+      ]
+    },
+    {
+      "languageId": "cpp",
+      "documentationVersion": "C++20 · std::basic_string_view",
+      "reviewedSections": [
+        {
+          "title": "C++ · String literal",
+          "url": "https://en.cppreference.com/w/cpp/language/string_literal.html",
+          "section": "u8, u, U string literal types",
+          "checkedAt": "2026-12-12"
+        },
+        {
+          "title": "C++ · string view capacity",
+          "url": "https://eel.is/c++draft/string.view.capacity",
+          "section": "basic_string_view::size",
+          "checkedAt": "2026-12-12"
+        }
+      ]
     }
   ]
 }

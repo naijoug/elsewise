@@ -107,7 +107,7 @@ export function validateContent(idioms, languages) {
       for (const f of ['code', 'explanation']) string(impl[f], `${q}.${f}`);
       for (const f of ['output', 'errorOutput'])
         if (impl[f] !== undefined) string(impl[f], `${q}.${f}`, true);
-      for (const f of ['designRationale', 'sourceCard', 'version'])
+      for (const f of ['designRationale', 'sourceCard', 'version', 'shortForm', 'alternativeCode', 'pitfall'])
         if (impl[f] !== undefined) string(impl[f], `${q}.${f}`);
       for (const f of ['pros', 'cons'])
         if (impl[f] !== undefined) strings(impl[f], `${q}.${f}`, false);

@@ -147,6 +147,13 @@ export function validateFeatures(values: unknown): asserts values is Feature[] {
         `${entryPath}: code`,
         entry.status === 'not-applicable' || entry.status === 'undocumented'
       );
+      if (entry.shortForm !== undefined) {
+        string(entry.shortForm, entryPath + ': shortForm');
+        const code = entry.code;
+        if (entry.shortForm.split('\n').some((line) => !code.includes(line))) {
+          throw new Error(entryPath + ': shortForm must excerpt the example');
+        }
+      }
       array(entry.sources, `${entryPath}: sources`);
       for (const [i, source] of entry.sources.entries()) {
         const sourcePath = `${entryPath}: sources[${i}]`;

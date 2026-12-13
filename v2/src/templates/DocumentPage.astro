@@ -4,6 +4,7 @@ import TopicArt from '../components/TopicArt.astro';
 import StringInputLimits from '../components/StringInputLimits.astro';
 import DocsNav from '../components/DocsNav.astro';
 import DetailControls from '../components/DetailControls';
+import ReadingFooter from '../components/ReadingFooter.astro';
 import CopyCode from '../components/CopyCode';
 import { content, routeBase, type Locale } from '../lib/localized-content';
 import { chapters, knowledge } from '../lib/knowledge';
@@ -119,6 +120,7 @@ const module = chapters.find(
           );
         })}
       </div>
+      <ReadingFooter locale={locale} topic={`feature:${id}`} />
       <p class="doc-context">{t.article.unrunDisclaimer}</p>
 
       {id === 'string-length' && <StringInputLimits locale={locale} />}

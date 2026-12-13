@@ -4,6 +4,7 @@ import TopicArt from '../components/TopicArt.astro';
 import DocsNav from '../components/DocsNav.astro';
 import { knowledge, chapters } from '../lib/knowledge';
 import DetailControls from '../components/DetailControls';
+import ReadingFooter from '../components/ReadingFooter.astro';
 import CopyCode from '../components/CopyCode';
 import { content, routeBase, type Locale } from '../lib/localized-content';
 import { highlight } from '../lib/content';
@@ -95,6 +96,14 @@ const options = idiom.implementations.map((i) => ({
                   <p>{t.article.filterOwnership}</p>
                 )}
 
+                {implementation.alternativeCode && (
+                  <details class="alternative-example">
+                    <summary>{t.article.alternative}</summary>
+                    <pre tabindex="0"><code set:html={highlight(implementation.alternativeCode, language.id)} /></pre>
+                    <p>{implementation.pitfall}</p>
+                  </details>
+                )}
+
                 {implementation.output !== undefined && (
                   <section>
                     <h3>{t.article.expectedOutput}</h3>
@@ -165,6 +174,7 @@ const options = idiom.implementations.map((i) => ({
           );
         })}
       </div>
+      <ReadingFooter locale={locale} topic={id} />
       <p class="doc-context">{t.article.idiomDisclaimer}</p>
 
       {features.some((f) => f.idiomIds.includes(id)) && (

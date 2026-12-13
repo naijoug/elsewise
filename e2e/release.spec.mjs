@@ -1526,7 +1526,7 @@ test('HTTP documentation icon actions retain tooltips, names and touch targets',
 });
 
 for (const pathDoc of [...paths, ...strings]) {
-  test(`${pathDoc.id} keeps partial coverage honest and preserves bilingual saved progress`, async ({
+  test(`${pathDoc.id} keeps language coverage accurate and preserves bilingual saved progress`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({
@@ -1537,7 +1537,7 @@ for (const pathDoc of [...paths, ...strings]) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       pathDoc.title
     );
-    await expect(page.locator('[data-language-card]')).toHaveCount(4);
+    await expect(page.locator('[data-language-card]')).toHaveCount(pathDoc.entries.length);
     await expect(page.locator('.doc-context')).toContainText(
       '不代表语言不支持'
     );
@@ -2013,4 +2013,139 @@ test('language name jumps to a readable example without removing it or changing 
   await page.getByRole('button', { name: '移除 JavaScript' }).click();
   await expect(grid.locator('[data-language-card]:visible')).toHaveCount(1);
   await expect(py).toBeVisible();
+});
+
+test('scoped code search distinguishes source languages and opens the actual match', async ({
+  page,
+}) => {
+  await open(page, '?language=javascript&with=python');
+  const input = page.locator('#docs-query');
+  await input.fill('numbers.map(n => n * 2)');
+  await expect(page.locator('.example-hit').first()).toContainText(
+    'JavaScript'
+  );
+  for (const query of ['RuneCountInString', 'array_values', 'read_to_string']) {
+    await input.fill(query);
+    await expect(cards(page)).toHaveCount(0);
+  }
+  await open(page, '?language=go&q=RuneCountInString');
+  const hit = page.locator('.example-hit').first();
+  await expect(hit).toContainText('Go');
+  await expect(hit).toContainText('RuneCountInString');
+  await hit.click();
+  await hydrated(page);
+  await expect(page.locator('[data-language-card]:visible')).toHaveCount(1);
+  await expect(page.locator('[data-language-card="go"]')).toBeVisible();
+});
+
+test('common route, progress and alternatives respect the pair and learning identity', async ({
+  page,
+}) => {
+  await open(page, 'idiom/array-map/?compare=python,javascript');
+  const nav = page.locator('.study-navigation');
+  await expect(nav).toContainText('Python → JavaScript');
+  await expect(nav.locator('[rel=next]')).toContainText('数组过滤');
+  await page.getByRole('button', { name: '标记学会', exact: true }).click();
+  await expect(nav).toContainText('已学会 1 项');
+  await nav.locator('[rel=next]').click();
+  await hydrated(page);
+  await expect(nav.locator('[rel=prev]')).toContainText('数组映射');
+  await expect(nav.locator('[rel=next]')).not.toContainText('列表推导式');
+  const alt = page.locator(
+    '[data-language-card="python"] .alternative-example'
+  );
+  await alt.locator('summary').click();
+  await expect(alt).toContainText('list(filter');
+  await expect(alt).toContainText('迭代器');
+  await page.locator('.locale-switch').click();
+  await hydrated(page);
+  await expect(nav).toContainText('1 learned');
+  await expectEnglishProse(page);
+  await page.getByRole('button', { name: 'Remove JavaScript' }).click();
+  await expect(nav.locator('[rel=next]')).toHaveAttribute(
+    'href',
+    /compare=python$/
+  );
+  await open(page, '?language=python&with=javascript&chapter=collections');
+  await expect(page.locator('.study-progress')).toContainText('已学会 1/');
+  await page.locator('.study-progress a').click();
+  await hydrated(page);
+  await expect(nav).toContainText('Python → JavaScript');
+});
+
+test('paired cheat sheet works offline, prints expanded code and keeps filters', async ({
+  page,
+}, testInfo) => {
+  const width = testInfo.project.name === 'mobile' ? 375 : 1280;
+  await page.setViewportSize({ width, height: 900 });
+  await open(page, '?chapter=collections&language=javascript&with=python');
+  await page.getByRole('button', { name: '速查表' }).click();
+  const sheet = page.locator('#print-sheet');
+  await expect(sheet).toContainText('numbers.map');
+  await expect(sheet).toContainText('n * 2 for n in numbers');
+  await expectNoHorizontalOverflow(page, width);
+  await page.screenshot({ path: testInfo.outputPath('sheet.png') });
+  await page.locator('#docs-query').fill('数组过滤');
+  await expect(sheet.locator('tbody tr')).toHaveCount(1);
+  await page.reload();
+  await hydrated(page);
+  await expect(sheet.locator('tbody tr')).toHaveCount(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(sheet.locator('details[open]')).toHaveCount(2);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(sheet.locator('details[open]')).toHaveCount(0);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下载离线 HTML' }).click();
+  const download = await downloadPromise;
+  const html = readFileSync(await download.path(), 'utf8');
+  expect(html).not.toMatch(
+    /<script|href=|elsewise_preferences|elsewise_learned_v1/i
+  );
+  expect(html).toContain('数组过滤');
+  expect(html).not.toContain('数组映射');
+  await page.context().setOffline(true);
+  try {
+    await page.setContent(html);
+    await expect(page.locator('details[open] pre').first()).toBeVisible();
+    await expect(page.locator('body')).toContainText('numbers.filter');
+    await expectNoHorizontalOverflow(page, width);
+  } finally {
+    await page.context().setOffline(false);
+  }
+});
+
+test('saved review hides answers between cards and never auto-marks learning', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'elsewise_preferences',
+      JSON.stringify({
+        theme: 'dark',
+        favoriteIdioms: ['array-map', 'array-filter', 'feature:generics'],
+      })
+    )
+  );
+  await open(page, 'en/favorites/?language=javascript&with=python');
+  await page.getByRole('button', { name: 'Review saved' }).click();
+  const card = page.locator('.review-card');
+  await expect(card).toContainText('Skipped 1');
+  await expect(card.locator('pre')).toHaveCount(1);
+  await card.getByRole('button', { name: /Reveal answer/ }).click();
+  await expect(card.locator('pre')).toHaveCount(2);
+  await expect(card).toContainText('n * 2 for n in numbers');
+  await expectNoHorizontalOverflow(page);
+  await expectEnglishProse(page);
+  await page.screenshot({ path: testInfo.outputPath('review.png') });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card.locator('pre')).toHaveCount(1);
+  await expect(card).toContainText('numbers.filter');
+  expect(
+    await page.evaluate(() => localStorage.getItem('elsewise_learned_v1'))
+  ).toBeNull();
+  await page.locator('#docs-query').fill('generics');
+  await expect(
+    page.getByText('No saved topics have usable examples in both languages.')
+  ).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { findExample, type ExampleIndex } from './example-index';
 import type { KnowledgeItem } from './knowledge';
 
 // Exact alternative queries only. A short alias such as "map" must not
@@ -106,38 +107,84 @@ const priority = [
 ] as const;
 export type Match = (typeof priority)[number];
 
+// Topic-level aliases remain useful across language pairs. API spellings
+// that belong to specific languages must not leak into unrelated pairs.
+const apiLanguages = new Map<string, string[]>();
+for (const api of [
+  'array.map',
+  'array.filter',
+  'array.prototype.map',
+  'array.prototype.filter',
+  'fetch',
+  'json.stringify',
+]) {
+  apiLanguages.set(api, ['javascript', 'typescript']);
+}
+apiLanguages.set('json.parse', ['javascript', 'typescript', 'ruby']);
+apiLanguages.set('path.join', ['javascript', 'typescript', 'go', 'python']);
+apiLanguages.set('path.split', ['python', 'go']);
+apiLanguages.set('readfile', ['javascript', 'typescript', 'go']);
+apiLanguages.set('writefile', ['javascript', 'typescript', 'go']);
+
 function matchTopic(
   item: KnowledgeItem,
   term: string,
-  fullText?: string
+  languages: string[],
+  languageName: (id: string) => string | undefined
 ): Match | undefined {
   const title = item.title.toLowerCase();
   if (title === term) return 'title';
-  if (topicAliases[item.id]?.includes(term)) return 'alias';
+  const owners = apiLanguages.get(term);
+  if (
+    topicAliases[item.id]?.includes(term) &&
+    (!owners ||
+      !languages.length ||
+      owners.some((id) => languages.includes(id)))
+  )
+    return 'alias';
   if (title.includes(term)) return 'partialTitle';
   if (item.description.toLowerCase().includes(term)) return 'description';
-  if (item.search.includes(term)) return 'metadata';
-  if (fullText?.includes(term)) return 'example';
+  if (
+    item.search.includes(term) ||
+    item.languageIds.some(
+      (id) =>
+        (!languages.length || languages.includes(id)) &&
+        (id.includes(term) || languageName(id)?.toLowerCase().includes(term))
+    )
+  )
+    return 'metadata';
 }
 
 export function searchTopics(
   items: KnowledgeItem[],
   query: string,
-  index: ReadonlyMap<string, string> | null
+  index: ExampleIndex | null,
+  languages: string[] = [],
+  languageName: (id: string) => string | undefined = (id) => id
 ) {
   const term = query.trim().toLowerCase();
   const matches = new Map<string, Match>();
-  if (!term) return { results: items, matches };
+  const hits = new Map<string, NonNullable<ReturnType<typeof findExample>>>();
+  if (!term) return { results: items, matches, hits };
 
   // Keep curriculum order within each relevance level.
   const groups = new Map<Match, KnowledgeItem[]>();
   for (const item of items) {
-    const match = matchTopic(item, term, index?.get(item.id));
-    if (!match) continue;
+    let match = matchTopic(item, term, languages, languageName);
+    if (!match || match === 'alias') {
+      const hit = findExample(index?.get(item.id), term, languages);
+      if (hit) hits.set(item.id, hit);
+      if (!hit && !match) continue;
+      match ??= 'example';
+    }
     matches.set(item.id, match);
     const group = groups.get(match) ?? [];
     group.push(item);
     groups.set(match, group);
   }
-  return { results: priority.flatMap((key) => groups.get(key) ?? []), matches };
+  return {
+    results: priority.flatMap((key) => groups.get(key) ?? []),
+    matches,
+    hits,
+  };
 }

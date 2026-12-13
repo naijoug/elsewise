@@ -26,7 +26,11 @@ describe('canonical path decomposition documentation', () => {
       expect(items).toHaveLength(1);
       expect(items[0].chapter).toBe('files');
       expect(
-        knowledgeSearch(locale).find((i) => i.id === 'feature:split-path')?.text
+        knowledgeSearch(locale)
+          .find((i) => i.id === 'feature:split-path')
+          ?.examples.map((e) => e.code + e.notes)
+          .join(' ')
+          .toLowerCase()
       ).toContain('splitext');
       for (const entry of doc.entries) {
         expect(entry.code).toContain('reports/2026/');

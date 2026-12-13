@@ -55,9 +55,13 @@ describe('unified knowledge directory', () => {
       ]);
       const search = knowledgeSearch(locale);
       expect(search.map((i) => i.id)).toEqual(items.map((i) => i.id));
-      expect(search.find((i) => i.id === 'feature:closures')?.text).toContain(
-        'counter'
-      );
+      expect(
+        search
+          .find((i) => i.id === 'feature:closures')
+          ?.examples.map((e) => e.code + e.notes)
+          .join(' ')
+          .toLowerCase()
+      ).toContain('counter');
     }
   );
   it('maps bilingual concepts to the same stable IDs', () => {

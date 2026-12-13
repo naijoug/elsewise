@@ -48,6 +48,9 @@ implementations:
       name = "Alice"
       print(f"Hello, {name}")
     explanation: Python 使用 f-string 表达字符串插值。
+    alternativeCode: 'print("Hello, " + name)'
+    shortForm: 'f"Hello, {name}"'
+    pitfall: name 需要先赋值。
     designRationale: f-string 让表达式直接嵌入字符串，兼顾可读性和类型的运行时语义。
     pros:
       - 简洁
@@ -89,6 +92,9 @@ implementations:
       expect(idioms[0].implementations[0]).toMatchObject({
         languageId: 'python',
         explanation: 'Python 使用 f-string 表达字符串插值。',
+        alternativeCode: 'print("Hello, " + name)',
+        shortForm: 'f"Hello, {name}"',
+        pitfall: 'name 需要先赋值。',
         sourceCard: 'chapters/python/string-interpolation.md',
       });
       expect(idioms[0].implementations[0].code).toContain('f"Hello, {name}"');

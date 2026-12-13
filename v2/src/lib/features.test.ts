@@ -10,7 +10,7 @@ describe('reviewed feature catalog', () => {
   it('covers every registered language with preserved concepts and four practical tasks and eight foundation chapters plus two collection chapters and Unicode string length', () => {
     expect(features).toHaveLength(33);
     expect(features.reduce((n, feature) => n + feature.entries.length, 0)).toBe(
-      240
+      248
     );
     for (const language of languages)
       expect(
@@ -20,7 +20,7 @@ describe('reviewed feature catalog', () => {
       ).toHaveLength(
         ['javascript', 'typescript', 'python', 'go'].includes(language.id)
           ? 22
-          : 19
+          : 20
       );
     expect(() => validateFeatures(features)).not.toThrow();
   });
@@ -37,7 +37,7 @@ describe('reviewed feature catalog', () => {
       )
     ).toEqual(['rust-ownership']);
     expect(filterFeatures(featureSummaries, '所有权', '', 'java')).toEqual([]);
-    expect(filterFeatures(featureSummaries, '', 'common', '')).toHaveLength(16);
+    expect(filterFeatures(featureSummaries, '', 'common', '')).toHaveLength(17);
   });
   it('requires complete reviewed coverage for a common label', () => {
     const copy = structuredClone(features);

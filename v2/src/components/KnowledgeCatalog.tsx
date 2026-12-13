@@ -6,6 +6,8 @@ import { hasTopic } from '../lib/knowledge-identity';
 import { usePreferences } from '../lib/preferences';
 import { comparisonHref, readCatalogLanguages } from '../lib/comparison';
 import { searchTopics, type Match } from '../lib/topic-search';
+import { parseIndex, type ExampleIndex } from '../lib/example-index';
+import { StudyTools, StudyView, type StudyMode } from './StudyTools';
 import FavoriteButton from './FavoriteButton';
 type Chapter = { id: string; title: string };
 export default function KnowledgeCatalog({
@@ -53,9 +55,17 @@ export default function KnowledgeCatalog({
   const [language, setLanguage] = useState('');
   const [against, setAgainst] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const first = fixedLanguage || language;
+  const second = fixedLanguage ? language : against;
+  const pair = first && second ? [first, second] : [];
+  const [view, setView] = useState<StudyMode>('catalog');
+  const canReview = savedOnly || onlyFavorites;
+  const mode = !second || (view === 'review' && !canReview) ? 'catalog' : view;
+  const pairOptions = pair.map((id) => languages.find((l) => l.id === id)!);
   const [ready, setReady] = useState(false);
-  const [index, setIndex] = useState<Map<string, string> | null>(null);
+  const [index, setIndex] = useState<ExampleIndex | null>(null);
   const searching = !!query.trim();
+  const needsIndex = searching || mode !== 'catalog';
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const preferences = usePreferences();
@@ -70,6 +80,10 @@ export default function KnowledgeCatalog({
       setLanguage(selection.language);
       setAgainst(selection.against);
       setOnlyFavorites(p.get('saved') === '1');
+      const nextView = p.get('view');
+      setView(
+        nextView === 'sheet' || nextView === 'review' ? nextView : 'catalog'
+      );
       setReady(true);
     };
     restore();
@@ -90,6 +104,7 @@ export default function KnowledgeCatalog({
       chapter,
       language,
       with: against,
+      view: mode === 'catalog' ? '' : mode,
       saved: onlyFavorites ? '1' : '',
     })) {
       if (value) url.searchParams.set(key, value);
@@ -103,9 +118,9 @@ export default function KnowledgeCatalog({
       href.search = url.search;
       alternate.href = href.href;
     }
-  }, [query, chapter, language, against, onlyFavorites, ready]);
+  }, [query, chapter, language, against, onlyFavorites, mode, ready]);
   useEffect(() => {
-    if (!searching || index) return;
+    if (!needsIndex || index) return;
     const controller = new AbortController();
     fetch(`${base}/knowledge-index.json`, { signal: controller.signal })
       .then((r) => {
@@ -113,15 +128,8 @@ export default function KnowledgeCatalog({
         return r.json();
       })
       .then((data: unknown) => {
-        if (
-          !Array.isArray(data) ||
-          !data.every(
-            (e) => typeof e.id === 'string' && typeof e.text === 'string'
-          )
-        )
-          throw Error();
         if (!controller.signal.aborted) {
-          setIndex(new Map(data.map(({ id, text }) => [id, text])));
+          setIndex(parseIndex(data));
           setFailed(false);
         }
       })
@@ -129,10 +137,7 @@ export default function KnowledgeCatalog({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [searching, index, retry, base]);
-  const first = fixedLanguage || language;
-  const second = fixedLanguage ? language : against;
-  const pair = first && second ? [first, second] : [];
+  }, [needsIndex, index, retry, base]);
   const languageName = (id: string) => languages.find((l) => l.id === id)?.name;
   const topicHref = (href: string) =>
     pair.length ? comparisonHref(base + href, pair) : base + href;
@@ -143,7 +148,17 @@ export default function KnowledgeCatalog({
       (!(savedOnly || onlyFavorites) ||
         hasTopic(preferences.favoriteIdioms, item.id))
   );
-  const { results: matching, matches } = searchTopics(scoped, query, index);
+  const {
+    results: matching,
+    matches,
+    hits,
+  } = searchTopics(
+    scoped,
+    query,
+    index,
+    [first, second].filter(Boolean),
+    languageName
+  );
   const visible = matching.filter(
     (item) => !chapter || item.chapter === chapter
   );
@@ -163,6 +178,7 @@ export default function KnowledgeCatalog({
   };
   const chooseLanguage = (id: string) => {
     setLanguage(id);
+    if (!id || id === against) setView('catalog');
     if (!id || id === against) setAgainst('');
   };
   const reset = () => {
@@ -304,7 +320,10 @@ export default function KnowledgeCatalog({
                 <select
                   aria-label={t('对照语言', 'Compare with')}
                   value={against}
-                  onChange={(event) => setAgainst(event.target.value)}
+                  onChange={(event) => {
+                    setAgainst(event.target.value);
+                    if (!event.target.value) setView('catalog');
+                  }}
                 >
                   <option value="">{t('选择对照语言', 'Compare with…')}</option>
                   {languages
@@ -347,12 +366,38 @@ export default function KnowledgeCatalog({
             /{items.length} {t('已收藏', 'saved')}
           </span>
         </div>
-        {searching && failed && (
+        {second ? (
+          <StudyTools
+            locale={locale}
+            base={base}
+            pair={pairOptions}
+            items={visible}
+            mode={mode}
+            canReview={canReview}
+            change={setView}
+          />
+        ) : (
+          savedOnly &&
+          visible.length > 0 && (
+            <p className="doc-context">
+              {t(
+                '选择两门语言，即可用收藏自测或下载速查表。',
+                'Choose two languages to review saved topics or download a cheat sheet.'
+              )}
+            </p>
+          )
+        )}
+        {needsIndex && failed && (
           <p role="status">
-            {t(
-              '全文搜索暂不可用，仍可搜索标题、别名与摘要。',
-              'Full-text search unavailable. Titles, aliases and summaries still work.'
-            )}{' '}
+            {mode !== 'catalog'
+              ? t(
+                  '示例加载失败，请重试或切回目录。',
+                  'Could not load examples. Retry or return to Topics.'
+                )
+              : t(
+                  '全文搜索暂不可用，仍可搜索标题、别名与摘要。',
+                  'Full-text search unavailable. Titles, aliases and summaries still work.'
+                )}{' '}
             <button onClick={() => setRetry((n) => n + 1)}>
               {t('重试', 'Retry')}
             </button>
@@ -390,83 +435,123 @@ export default function KnowledgeCatalog({
             <button onClick={reset}>{t('清除筛选', 'Clear filters')}</button>
           </section>
         )}
-        {groups.map(({ id, title, rows }, n) => {
-          return (
-            rows.length > 0 && (
-              <section
-                className="knowledge-chapter"
-                key={id}
-                aria-labelledby={`chapter-${id}`}
-              >
-                <header className={searching ? 'sr-only' : undefined}>
-                  {!searching && (
-                    <span className="chapter-number">
-                      {String(n + 1).padStart(2, '0')}
-                    </span>
-                  )}
-                  <h2 id={`chapter-${id}`}>{title}</h2>
-                  <span>{rows.length}</span>
-                </header>
-                <ul>
-                  {rows.map((item) => (
-                    <li key={item.id} data-knowledge-id={item.id}>
-                      <div className="knowledge-row-text">
-                        <a
-                          className="knowledge-title"
-                          href={topicHref(item.href)}
-                        >
-                          {item.title}
-                          <span aria-hidden="true">→</span>
-                        </a>
-                        <p>{item.description}</p>
-                        <div className="knowledge-meta">
-                          {searching && (
-                            <span className="search-match">
-                              {
-                                chapters.find((c) => c.id === item.chapter)
-                                  ?.title
-                              }
-                              {' · '}
-                              {reasons[matches.get(item.id)!]}
-                            </span>
-                          )}
-                          <span
-                            title={item.languageIds
-                              .map(
-                                (id) => languages.find((l) => l.id === id)?.name
-                              )
-                              .join(', ')}
-                          >
-                            {item.languageIds.length}{' '}
-                            {t('种语言可对照', 'languages to compare')}
-                          </span>
-                          {item.notApplicable
-                            ?.filter((id) => id === first || id === second)
-                            .map((id) => (
-                              <span key={id} className="coverage-note">
-                                {languageName(id)} ·{' '}
-                                {t('该机制不适用', 'Not applicable')}
-                              </span>
-                            ))}
-                          {item.example && (
-                            <a href={topicHref(item.example.href)}>
-                              {item.example.title}
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                      <FavoriteButton
-                        id={item.id}
-                        title={item.title}
-                        locale={locale}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
+        {mode !== 'catalog' &&
+          visible.length > 0 &&
+          (index ? (
+            <StudyView
+              index={index}
+              items={visible}
+              pair={pairOptions}
+              base={base}
+              locale={locale}
+              mode={mode}
+            />
+          ) : (
+            !failed && (
+              <p role="status">{t('正在加载示例…', 'Loading examples…')}</p>
             )
-          );
-        })}
+          ))}
+        {mode === 'catalog' &&
+          groups.map(({ id, title, rows }, n) => {
+            return (
+              rows.length > 0 && (
+                <section
+                  className="knowledge-chapter"
+                  key={id}
+                  aria-labelledby={`chapter-${id}`}
+                >
+                  <header className={searching ? 'sr-only' : undefined}>
+                    {!searching && (
+                      <span className="chapter-number">
+                        {String(n + 1).padStart(2, '0')}
+                      </span>
+                    )}
+                    <h2 id={`chapter-${id}`}>{title}</h2>
+                    <span>{rows.length}</span>
+                  </header>
+                  <ul>
+                    {rows.map((item) => {
+                      const hit = hits.get(item.id);
+                      return (
+                        <li key={item.id} data-knowledge-id={item.id}>
+                          <div className="knowledge-row-text">
+                            <a
+                              className="knowledge-title"
+                              href={topicHref(item.href)}
+                            >
+                              {item.title}
+                              <span aria-hidden="true">→</span>
+                            </a>
+                            <p>{item.description}</p>
+                            {hit && (
+                              <a
+                                className="example-hit"
+                                href={
+                                  comparisonHref(
+                                    base +
+                                      (hit.supplement && item.example
+                                        ? item.example.href
+                                        : item.href),
+                                    pair.length ? pair : [hit.languageId]
+                                  ) +
+                                  '#heading-' +
+                                  hit.languageId
+                                }
+                              >
+                                <strong>{languageName(hit.languageId)}</strong>
+                                <code>{hit.line}</code>
+                              </a>
+                            )}
+                            <div className="knowledge-meta">
+                              {searching && (
+                                <span className="search-match">
+                                  {
+                                    chapters.find((c) => c.id === item.chapter)
+                                      ?.title
+                                  }
+                                  {' · '}
+                                  {reasons[matches.get(item.id)!]}
+                                </span>
+                              )}
+                              <span
+                                title={item.languageIds
+                                  .map(
+                                    (id) =>
+                                      languages.find((l) => l.id === id)?.name
+                                  )
+                                  .join(', ')}
+                              >
+                                {item.languageIds.length}{' '}
+                                {t('种语言可对照', 'languages to compare')}
+                              </span>
+                              {item.notApplicable
+                                ?.filter((id) => id === first || id === second)
+                                .map((id) => (
+                                  <span key={id} className="coverage-note">
+                                    {languageName(id)} ·{' '}
+                                    {t('该机制不适用', 'Not applicable')}
+                                  </span>
+                                ))}
+                              {item.example && (
+                                <a href={topicHref(item.example.href)}>
+                                  {item.example.title}
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          <FavoriteButton
+                            id={item.id}
+                            title={item.title}
+                            locale={locale}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )
+            );
+          })}
         <p className="doc-context">
           {t(
             '目录持续补充中，不是完整语言手册。只统计已收录实现，未收录不代表不支持。',

@@ -46,6 +46,7 @@ export interface Messages {
   };
   article: {
     backToDirectory: string;
+    alternative: string;
     notExecuted: string;
     exampleResult: string;
     filterBehavior: string;
@@ -136,6 +137,7 @@ const zhMessages: Messages = {
   },
   article: {
     backToDirectory: '知识目录',
+    alternative: '另一种写法与注意事项',
     notExecuted: '示例代码 · 本站未执行',
     exampleResult: '预期结果',
     filterBehavior: '按原顺序把偶数放入新集合，不在原集合中删除元素。',
@@ -234,6 +236,7 @@ const enMessages: Messages = {
   },
   article: {
     backToDirectory: 'Knowledge directory',
+    alternative: 'Alternative and pitfalls',
     notExecuted: 'Example code · Not run here',
     exampleResult: 'Expected result',
     filterBehavior:

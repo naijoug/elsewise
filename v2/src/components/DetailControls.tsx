@@ -1,4 +1,5 @@
 import { comparisonHref, comparisonIds } from '../lib/comparison';
+import { comparisonChanged } from '../lib/study';
 import ActionIcon from './ActionIcon';
 import { hasTopic, toggledTopic } from '../lib/knowledge-identity';
 import { text, type Locale } from '../lib/ui-i18n';
@@ -100,7 +101,14 @@ export default function DetailControls({
   const favorite = hasTopic(preferences.favoriteIdioms, idiomId);
   useEffect(() => {
     const grid = document.querySelector<HTMLElement>('.code-grid');
-    if (grid) grid.dataset.columns = String(selected.length);
+    if (grid) {
+      grid.dataset.columns = String(selected.length);
+      const reading = (requested.length ? requested : selected).join(',');
+      if (grid.dataset.reading !== reading) {
+        grid.dataset.reading = reading;
+        window.dispatchEvent(new Event(comparisonChanged));
+      }
+    }
     document
       .querySelectorAll<HTMLElement>('[data-language-card]')
       .forEach((card) => {
@@ -108,7 +116,7 @@ export default function DetailControls({
         card.hidden = index < 0;
         card.style.order = String(index);
       });
-  }, [selected]);
+  }, [selected, requested]);
   function toggle(id: string) {
     const next = selected.includes(id)
       ? selected.filter((value) => value !== id)

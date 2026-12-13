@@ -50,7 +50,7 @@ function normalizeImplementation(languageId, implementation, featureId) {
     explanation: implementation.explanation,
   };
 
-  for (const optionalField of ['output', 'errorOutput', 'designRationale', 'sourceCard']) {
+  for (const optionalField of ['output', 'errorOutput', 'designRationale', 'sourceCard', 'shortForm', 'alternativeCode', 'pitfall']) {
     if (typeof implementation[optionalField] === 'string' && implementation[optionalField].trim() !== '') {
       normalized[optionalField] = implementation[optionalField];
     }

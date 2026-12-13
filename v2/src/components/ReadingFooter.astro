@@ -1,0 +1,11 @@
+---
+import StudyNavigation from './StudyNavigation';
+import { knowledge } from '../lib/knowledge';
+import { content, routeBase, type Locale } from '../lib/localized-content';
+
+interface Props { locale: Locale; topic: string }
+const { locale, topic } = Astro.props;
+const topics = knowledge(locale).map(({id, title, href, languageIds}) => ({id, title, href, languageIds}));
+const languages = content(locale).languages.map(({ id, name }) => ({ id, name }));
+---
+<StudyNavigation client:load topics={topics} languages={languages} topic={topic} locale={locale} base={routeBase(locale)} />

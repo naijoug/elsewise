@@ -176,8 +176,7 @@ export type KnowledgeItem = {
 const knowledgeCache = new Map<Locale, KnowledgeItem[]>();
 
 function buildKnowledge(locale: Locale): KnowledgeItem[] {
-  const { features, idioms, languages } = content(locale);
-  const langMap = new Map(languages.map((l) => [l.id, l.name]));
+  const { features, idioms } = content(locale);
   return chapters.flatMap((chapter) =>
     chapter.items.map((key) => {
       const feature = key.startsWith('f:');
@@ -209,7 +208,6 @@ function buildKnowledge(locale: Locale): KnowledgeItem[] {
           item.description,
           ...item.tags,
           chapter[locale],
-          ...languageIds.flatMap((lid) => [lid, langMap.get(lid) || lid]),
           ...(id === 'closures'
             ? [idioms.find((i) => i.id === 'closure')!.title]
             : []),
@@ -251,18 +249,25 @@ export function knowledgeSearch(locale: Locale) {
     );
     return {
       id: item.id,
-      text: [
-        item.search,
-        ...(feature?.entries.flatMap((e) => [
-          e.code || '',
-          e.summary,
-          e.versionNotes,
-        ]) || []),
-        ...(idiom?.implementations.flatMap((e) => [e.code, e.explanation]) ||
-          []),
-      ]
-        .join(' ')
-        .toLocaleLowerCase(),
+      examples: [
+        ...(feature?.entries.map((e) => ({
+          languageId: e.languageId,
+          code: e.code,
+          shortForm: e.shortForm,
+          unavailable:
+            e.status === 'not-applicable' || e.status === 'undocumented',
+          notes: e.summary + '\n' + e.versionNotes,
+        })) || []),
+        ...(idiom?.implementations.map((e) => ({
+          languageId: e.languageId,
+          code: e.code,
+          notes: [e.explanation, e.pitfall, e.alternativeCode]
+            .filter(Boolean)
+            .join('\n'),
+          shortForm: e.shortForm,
+          ...(feature ? { supplement: true } : {}),
+        })) || []),
+      ],
     };
   });
 }

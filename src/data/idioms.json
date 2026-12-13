@@ -13,6 +13,7 @@
       "转换",
       "高阶函数"
     ],
+    "source": "tech-cards-handbook",
     "implementations": [
       {
         "languageId": "javascript",
@@ -20,6 +21,9 @@
         "explanation": "使用内置的 map 方法对数组进行转换",
         "output": "[2, 4, 6, 8, 10]",
         "designRationale": "JavaScript 的 map 方法是函数式编程的核心，返回新数组而不修改原数组",
+        "shortForm": "numbers.map(n => n * 2)",
+        "alternativeCode": "Array.from(numbers, n => n * 2)",
+        "pitfall": "Array.from 可以边收集边转换。map 跳过稀疏数组的空槽，Array.from 会为它们传入 undefined。",
         "pros": [
           "简洁",
           "不可变性",
@@ -33,11 +37,23 @@
         ]
       },
       {
+        "languageId": "typescript",
+        "code": "const numbers: readonly number[] = [1, 2, 3, 4, 5];\nconst result = numbers.map(n => n * 2);\nconsole.log(result);",
+        "explanation": "只读数组限制通过该引用修改输入。map 为每个元素返回翻倍后的值。",
+        "output": "[2, 4, 6, 8, 10]",
+        "shortForm": "numbers.map(n => n * 2)",
+        "alternativeCode": "Array.from(numbers, n => n * 2)",
+        "pitfall": "Array.from 可以边收集边转换。map 跳过稀疏数组的空槽，Array.from 会为它们传入 undefined。"
+      },
+      {
         "languageId": "python",
         "code": "numbers = [1, 2, 3, 4, 5]\ndoubled = [n * 2 for n in numbers]\nprint(doubled)",
         "explanation": "使用列表推导式进行数组转换",
         "output": "[2, 4, 6, 8, 10]",
         "designRationale": "Python 的列表推导式是最 Pythonic 的方式，比 map 函数更直观",
+        "shortForm": "[n * 2 for n in numbers]",
+        "alternativeCode": "list(map(lambda n: n * 2, numbers))",
+        "pitfall": "map 返回迭代器，若要反复遍历结果，先转成列表。",
         "pros": [
           "可读性强",
           "性能好",
@@ -50,6 +66,9 @@
         "explanation": "Go 没有内置 map 函数，使用 for 循环手动实现",
         "output": "[2 4 6 8 10]",
         "designRationale": "Go 强调显式和简单，避免过度抽象",
+        "shortForm": "for i, n := range numbers { doubled[i] = n * 2 }",
+        "alternativeCode": "out := make([]int, 0, len(numbers))\nfor _, n := range numbers { out = append(out, n*2) }",
+        "pitfall": "按下标赋值要先分配长度；用 append 时只预留容量。",
         "pros": [
           "性能高",
           "代码清晰"
@@ -65,6 +84,9 @@
         "explanation": "使用迭代器的 map 方法和 collect 收集结果",
         "output": "[2, 4, 6, 8, 10]",
         "designRationale": "Rust 的迭代器是零成本抽象，编译后性能与手写循环相同",
+        "shortForm": "numbers.iter().map(|n| n * 2).collect::<Vec<_>>()",
+        "alternativeCode": "let mut out = Vec::new();\nfor &n in &numbers { out.push(n * 2); }",
+        "pitfall": "借用遍历保留原向量。只调用 map 而不消费迭代器不会产生新向量。",
         "pros": [
           "零成本抽象",
           "类型安全",
@@ -72,11 +94,32 @@
         ]
       },
       {
+        "languageId": "java",
+        "code": "import java.util.List;\n\nclass Example {\n    public static void main(String[] args) {\n        var numbers = List.of(1, 2, 3, 4, 5);\n        var result = numbers.stream()\n            .map(n -> n * 2)\n            .toList();\n        System.out.println(result);\n    }\n}",
+        "explanation": "Java 21 的 Stream.map 在 toList 时求值，结果列表不可修改。",
+        "output": "[2, 4, 6, 8, 10]",
+        "shortForm": "numbers.stream().map(n -> n * 2).toList()",
+        "alternativeCode": "var out = new java.util.ArrayList<Integer>();\nfor (int n : numbers) out.add(n * 2);",
+        "pitfall": "需要可修改的结果时使用 ArrayList，Stream.toList 的结果不可修改。"
+      },
+      {
+        "languageId": "csharp",
+        "code": "using System;\nusing System.Linq;\n\nint[] numbers = [1, 2, 3, 4, 5];\nvar result = numbers.Select(n => n * 2).ToArray();\nConsole.WriteLine(\"[\" + string.Join(\", \", result) + \"]\");",
+        "explanation": "C# 12 使用 LINQ 的 Select 转换元素，ToArray 立即枚举并保存结果。",
+        "output": "[2, 4, 6, 8, 10]",
+        "shortForm": "numbers.Select(n => n * 2).ToArray()",
+        "alternativeCode": "Array.ConvertAll(numbers, n => n * 2)",
+        "pitfall": "ConvertAll 需要数组；Select 可以作用于序列，枚举时才计算。"
+      },
+      {
         "languageId": "ruby",
         "code": "numbers = [1, 2, 3, 4, 5]\ndoubled = numbers.map { |n| n * 2 }\nputs doubled.inspect",
         "explanation": "使用 map 方法和代码块进行转换",
         "output": "[2, 4, 6, 8, 10]",
         "designRationale": "Ruby 的代码块语法使得高阶函数调用非常自然和优雅",
+        "shortForm": "numbers.map { |n| n * 2 }",
+        "alternativeCode": "numbers.collect { |n| n * 2 }",
+        "pitfall": "collect 与 map 等价。带叹号的 map! 会修改接收者。",
         "pros": [
           "语法优雅",
           "简洁",
@@ -89,6 +132,9 @@
         "explanation": "使用内置 array_map 函数配合箭头函数进行数组转换",
         "output": "Array ( [0] => 2 [1] => 4 [2] => 6 [3] => 8 [4] => 10 )",
         "designRationale": "PHP 7.4+ 的箭头函数让回调写法更紧凑，array_map 返回新数组而不修改原数组",
+        "shortForm": "array_map(fn($n) => $n * 2, $numbers)",
+        "alternativeCode": "$out = [];\nforeach ($numbers as $n) { $out[] = $n * 2; }",
+        "pitfall": "追加写法重建数字索引；单数组 array_map 保留原键。",
         "pros": [
           "内置高阶函数",
           "保留键名(单数组场景)",
@@ -102,11 +148,32 @@
         ]
       },
       {
+        "languageId": "swift",
+        "code": "let numbers = [1, 2, 3, 4, 5]\nlet result = numbers.map { $0 * 2 }\nprint(result)",
+        "explanation": "闭包的 $0 代表当前元素。map 返回与输入等长的新数组。",
+        "output": "[2, 4, 6, 8, 10]",
+        "shortForm": "numbers.map { $0 * 2 }",
+        "alternativeCode": "Array(numbers.lazy.map { $0 * 2 })",
+        "pitfall": "lazy 延后转换，外层 Array 会立即消费序列。"
+      },
+      {
+        "languageId": "kotlin",
+        "code": "fun main() {\n    val numbers = listOf(1, 2, 3, 4, 5)\n    val doubled = numbers.map { it * 2 }\n    println(doubled)\n}",
+        "explanation": "List.map 立即生成新列表，it 为当前数字。",
+        "output": "[2, 4, 6, 8, 10]",
+        "shortForm": "numbers.map { it * 2 }",
+        "alternativeCode": "numbers.asSequence().map { it * 2 }.toList()",
+        "pitfall": "Sequence 在终端操作时求值；短列表只做一次转换时通常无需额外包装。"
+      },
+      {
         "languageId": "cpp",
         "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> numbers{1, 2, 3, 4, 5};\n    std::vector<int> doubled(numbers.size());\n    std::transform(numbers.begin(), numbers.end(),\n                   doubled.begin(),\n                   [](int n) { return n * 2; });\n    for (int n : doubled) std::cout << n << ' ';\n}",
         "explanation": "使用 std::transform 算法和 lambda 对容器逐元素映射",
         "output": "2 4 6 8 10",
         "designRationale": "STL 算法配合 lambda 是 C++11 之后的现代写法，编译器可以充分优化",
+        "shortForm": "std::transform(numbers.begin(), numbers.end(), doubled.begin(), [](int n) { return n * 2; });",
+        "alternativeCode": "std::vector<int> out;\nfor (int n : numbers) out.push_back(n * 2);",
+        "pitfall": "向 begin() 写入前目标需有足够元素，单独 reserve 只改变容量。",
         "pros": [
           "零成本抽象",
           "类型安全",
@@ -155,6 +222,18 @@
         ]
       },
       {
+        "languageId": "typescript",
+        "code": "function divide(a: number, b: number): number {\n  if (b === 0) throw new RangeError(\"divisor cannot be zero\");\n  return a / b;\n}\n\ntry {\n  console.log(divide(10, 0));\n} catch (error: unknown) {\n  if (!(error instanceof RangeError)) throw error;\n  console.log(error.message);\n}",
+        "explanation": "显式拒绝零除数。捕获值先按 unknown 对待，确认类型后再读取消息。",
+        "output": "divisor cannot be zero"
+      },
+      {
+        "languageId": "python",
+        "code": "def divide(a: int, b: int) -> float:\n    if b == 0:\n        raise ValueError(\"divisor cannot be zero\")\n    return a / b\n\ntry:\n    print(divide(10, 0))\nexcept ValueError as exc:\n    print(exc)",
+        "explanation": "在除法前校验参数，只捕获约定的 ValueError，其他异常继续传播。",
+        "output": "divisor cannot be zero"
+      },
+      {
         "languageId": "go",
         "code": "func fetchData(url string) ([]byte, error) {\n    resp, err := http.Get(url)\n    if err != nil {\n        return nil, fmt.Errorf(\"request failed: %w\", err)\n    }\n    defer resp.Body.Close()\n    return io.ReadAll(resp.Body)\n}",
         "explanation": "Go 把 error 作为普通返回值，调用者需要显式检查并保留上下文。",
@@ -193,6 +272,18 @@
         ]
       },
       {
+        "languageId": "csharp",
+        "code": "using System;\n\nstatic double Divide(double a, double b) =>\n    b == 0 ? throw new DivideByZeroException(\"divisor cannot be zero\") : a / b;\n\ntry { Console.WriteLine(Divide(10, 0)); }\ncatch (DivideByZeroException error) { Console.WriteLine(error.Message); }",
+        "explanation": "浮点除法前主动检查零值，调用处只处理除零异常。",
+        "output": "divisor cannot be zero"
+      },
+      {
+        "languageId": "ruby",
+        "code": "def divide(a, b)\n  raise ArgumentError, \"divisor cannot be zero\" if b.zero?\n  a.fdiv(b)\nend\n\nbegin\n  puts divide(10, 0)\nrescue ArgumentError => error\n  puts error.message\nend",
+        "explanation": "用 raise 拒绝无效参数，在调用处通过 rescue 捕获指定异常。",
+        "output": "divisor cannot be zero"
+      },
+      {
         "languageId": "php",
         "code": "<?php\nfunction divide(int $a, int $b): int {\n    if ($b === 0) {\n        throw new InvalidArgumentException('divisor cannot be zero');\n    }\n    return intdiv($a, $b);\n}\n\ntry {\n    echo divide(10, 0);\n} catch (InvalidArgumentException $error) {\n    echo $error->getMessage();\n}",
         "explanation": "PHP 使用 throw 与 try/catch 表达异常路径，类型化异常便于精准捕获。",
@@ -202,6 +293,24 @@
           "调用边界明确",
           "可按异常类型处理"
         ]
+      },
+      {
+        "languageId": "swift",
+        "code": "enum DivisionError: Error { case zeroDivisor }\n\nfunc divide(_ a: Double, by b: Double) throws -> Double {\n    guard b != 0 else { throw DivisionError.zeroDivisor }\n    return a / b\n}\n\ndo {\n    print(try divide(10, by: 0))\n} catch DivisionError.zeroDivisor {\n    print(\"divisor cannot be zero\")\n} catch {\n    print(error)\n}",
+        "explanation": "throws 标注失败路径，catch 分别处理特定枚举值和其他错误。",
+        "output": "divisor cannot be zero"
+      },
+      {
+        "languageId": "kotlin",
+        "code": "fun divide(a: Double, b: Double): Double {\n    require(b != 0.0) { \"divisor cannot be zero\" }\n    return a / b\n}\n\nfun main() {\n    try { println(divide(10.0, 0.0)) }\n    catch (e: IllegalArgumentException) { println(e.message) }\n}",
+        "explanation": "require 检查前置条件，失败时抛出 IllegalArgumentException。",
+        "output": "divisor cannot be zero"
+      },
+      {
+        "languageId": "cpp",
+        "code": "#include <iostream>\n#include <stdexcept>\n\ndouble divide(double a, double b) {\n    if (b == 0) throw std::invalid_argument(\"divisor cannot be zero\");\n    return a / b;\n}\n\nint main() {\n    try { std::cout << divide(10, 0); }\n    catch (const std::invalid_argument& e) { std::cout << e.what(); }\n}",
+        "explanation": "用标准异常传递失败原因，按常量引用捕获异常。",
+        "output": "divisor cannot be zero"
       }
     ]
   },
@@ -297,6 +406,7 @@
       "筛选",
       "高阶函数"
     ],
+    "source": "tech-cards-handbook",
     "implementations": [
       {
         "languageId": "javascript",
@@ -304,6 +414,9 @@
         "explanation": "使用 filter 方法筛选偶数",
         "output": "[2, 4, 6]",
         "designRationale": "filter 方法返回新数组，保持原数组不变，符合函数式编程原则",
+        "shortForm": "numbers.filter(n => n % 2 === 0)",
+        "alternativeCode": "numbers.flatMap(n => n % 2 === 0 ? [n] : [])",
+        "pitfall": "flatMap 返回空数组可跳过一个值。不要用 filter(Boolean) 筛偶数，它也会丢弃零。",
         "pros": [
           "简洁",
           "不可变性",
@@ -311,11 +424,23 @@
         ]
       },
       {
+        "languageId": "typescript",
+        "code": "const numbers: readonly number[] = [1, 2, 3, 4, 5, 6];\nconst result = numbers.filter(n => n % 2 === 0);\nconsole.log(result);",
+        "explanation": "只读数组限制通过该引用修改输入。filter 保留通过偶数判断的值，顺序不变。",
+        "output": "[2, 4, 6]",
+        "shortForm": "numbers.filter(n => n % 2 === 0)",
+        "alternativeCode": "numbers.flatMap(n => n % 2 === 0 ? [n] : [])",
+        "pitfall": "flatMap 返回空数组可跳过一个值。不要用 filter(Boolean) 筛偶数，它也会丢弃零。"
+      },
+      {
         "languageId": "python",
         "code": "numbers = [1, 2, 3, 4, 5, 6]\nevens = [n for n in numbers if n % 2 == 0]\nprint(evens)",
         "explanation": "使用列表推导式和条件表达式进行过滤",
         "output": "[2, 4, 6]",
         "designRationale": "列表推导式是 Python 中最惯用的过滤方式",
+        "shortForm": "[n for n in numbers if n % 2 == 0]",
+        "alternativeCode": "list(filter(lambda n: n % 2 == 0, numbers))",
+        "pitfall": "filter 返回迭代器。需要列表时显式转换，避免把已耗尽的迭代器再读一次。",
         "pros": [
           "可读性强",
           "性能优秀",
@@ -323,11 +448,23 @@
         ]
       },
       {
+        "languageId": "go",
+        "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    numbers := []int{1, 2, 3, 4, 5, 6}\n    evens := make([]int, 0, len(numbers))\n    for _, n := range numbers {\n        if n%2 == 0 {\n            evens = append(evens, n)\n        }\n    }\n    fmt.Println(evens)\n}",
+        "explanation": "用独立切片收集偶数。预分配容量时把长度设为零，避免在结果前面留下零值。",
+        "output": "[2 4 6]",
+        "shortForm": "if n%2 == 0 { evens = append(evens, n) }",
+        "alternativeCode": "var out []int\nfor _, n := range numbers {\n    if n%2 != 0 { continue }\n    out = append(out, n)\n}",
+        "pitfall": "没有命中时这个版本返回 nil 切片；主例返回长度为零的非 nil 切片。"
+      },
+      {
         "languageId": "rust",
         "code": "fn main() {\n    let numbers = vec![1, 2, 3, 4, 5, 6];\n    let evens: Vec<i32> = numbers.into_iter().filter(|n| n % 2 == 0).collect();\n    println!(\"{:?}\", evens);\n}",
         "explanation": "使用迭代器的 filter 方法进行筛选",
         "output": "[2, 4, 6]",
         "designRationale": "Rust 的迭代器提供零成本抽象，编译后性能与手写循环相同",
+        "shortForm": "numbers.into_iter().filter(|n| n % 2 == 0).collect::<Vec<_>>()",
+        "alternativeCode": "numbers.iter().copied().filter(|n| n % 2 == 0).collect::<Vec<_>>()",
+        "pitfall": "这里复制 i32 值以保留原向量。copied 要求元素类型实现 Copy。",
         "pros": [
           "零成本抽象",
           "类型安全",
@@ -335,16 +472,31 @@
         ]
       },
       {
-        "languageId": "kotlin",
-        "code": "fun main() {\n    val numbers = listOf(1, 2, 3, 4, 5, 6)\n    val evens = numbers.filter { it % 2 == 0 }\n    println(evens)\n}",
-        "explanation": "使用 filter 高阶函数和 lambda 表达式",
+        "languageId": "java",
+        "code": "import java.util.List;\n\nclass Example {\n    public static void main(String[] args) {\n        var numbers = List.of(1, 2, 3, 4, 5, 6);\n        var result = numbers.stream()\n            .filter(n -> n % 2 == 0)\n            .toList();\n        System.out.println(result);\n    }\n}",
+        "explanation": "Java 21 的 Stream.filter 在 toList 时求值，结果列表不可修改。",
         "output": "[2, 4, 6]",
-        "designRationale": "Kotlin 的集合操作符简洁且类型安全",
-        "pros": [
-          "简洁",
-          "类型安全",
-          "表达力强"
-        ]
+        "shortForm": "numbers.stream().filter(n -> n % 2 == 0).toList()",
+        "alternativeCode": "var out = new java.util.ArrayList<Integer>();\nfor (int n : numbers) if (n % 2 == 0) out.add(n);",
+        "pitfall": "避免一边遍历一边删除原列表元素，使用独立的目标列表。"
+      },
+      {
+        "languageId": "csharp",
+        "code": "using System;\nusing System.Linq;\n\nint[] numbers = [1, 2, 3, 4, 5, 6];\nvar result = numbers.Where(n => n % 2 == 0).ToArray();\nConsole.WriteLine(\"[\" + string.Join(\", \", result) + \"]\");",
+        "explanation": "C# 12 使用 LINQ 的 Where 按条件筛选，ToArray 立即枚举并保存结果。",
+        "output": "[2, 4, 6]",
+        "shortForm": "numbers.Where(n => n % 2 == 0).ToArray()",
+        "alternativeCode": "Array.FindAll(numbers, n => n % 2 == 0)",
+        "pitfall": "FindAll 返回数组，Where 只创建查询。若需要固定结果，调用 ToArray。"
+      },
+      {
+        "languageId": "ruby",
+        "code": "numbers = [1, 2, 3, 4, 5, 6]\nevens = numbers.select(&:even?)\np evens",
+        "explanation": "select 返回新的数组，保留 even? 为真的元素。",
+        "output": "[2, 4, 6]",
+        "shortForm": "numbers.select(&:even?)",
+        "alternativeCode": "numbers.reject(&:odd?)",
+        "pitfall": "reject 删除符合条件的值，谓词方向与 select 相反。"
       },
       {
         "languageId": "php",
@@ -352,6 +504,9 @@
         "explanation": "array_filter 按谓词筛选，array_values 重置数字索引",
         "output": "Array ( [0] => 2 [1] => 4 [2] => 6 )",
         "designRationale": "array_filter 默认保留原键，需要紧凑索引时配合 array_values",
+        "shortForm": "array_values(array_filter($numbers, fn($n) => $n % 2 === 0))",
+        "alternativeCode": "$out = [];\nforeach ($numbers as $n) {\n    if ($n % 2 === 0) { $out[] = $n; }\n}",
+        "pitfall": "array_filter 保留原键。若结果要编码为 JSON 数组，先确保数字索引连续。",
         "pros": [
           "语义清晰",
           "支持复杂谓词"
@@ -361,11 +516,38 @@
         ]
       },
       {
+        "languageId": "swift",
+        "code": "let numbers = [1, 2, 3, 4, 5, 6]\nlet result = numbers.filter { $0 % 2 == 0 }\nprint(result)",
+        "explanation": "闭包的 $0 代表当前元素。filter 返回按原顺序排列的偶数。",
+        "output": "[2, 4, 6]",
+        "shortForm": "numbers.filter { $0 % 2 == 0 }",
+        "alternativeCode": "numbers.compactMap { $0.isMultiple(of: 2) ? $0 : nil }",
+        "pitfall": "compactMap 会丢弃 nil，也可同时转换值。只做筛选时 filter 更直接。"
+      },
+      {
+        "languageId": "kotlin",
+        "code": "fun main() {\n    val numbers = listOf(1, 2, 3, 4, 5, 6)\n    val evens = numbers.filter { it % 2 == 0 }\n    println(evens)\n}",
+        "explanation": "使用 filter 高阶函数和 lambda 表达式",
+        "output": "[2, 4, 6]",
+        "designRationale": "Kotlin 的集合操作符简洁且类型安全",
+        "shortForm": "numbers.filter { it % 2 == 0 }",
+        "alternativeCode": "numbers.filterNot { it % 2 != 0 }",
+        "pitfall": "filterNot 保留谓词为假的值。用余数不等于零判断奇数也适用于负数。",
+        "pros": [
+          "简洁",
+          "类型安全",
+          "表达力强"
+        ]
+      },
+      {
         "languageId": "cpp",
         "code": "#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> numbers{1, 2, 3, 4, 5, 6};\n    std::vector<int> evens;\n    std::copy_if(numbers.begin(), numbers.end(),\n                 std::back_inserter(evens),\n                 [](int n) { return n % 2 == 0; });\n    for (int n : evens) std::cout << n << ' ';\n}",
         "explanation": "std::copy_if 配合 back_inserter 把符合条件的元素追加到目标容器",
         "output": "2 4 6 ",
         "designRationale": "C++20 ranges 也可写成 numbers | views::filter(...)，更声明式",
+        "shortForm": "std::copy_if(numbers.begin(), numbers.end(), std::back_inserter(evens), [](int n) { return n % 2 == 0; });",
+        "alternativeCode": "std::vector<int> out;\nfor (int n : numbers) if (n % 2 == 0) out.push_back(n);",
+        "pitfall": "循环将匹配项追加到新向量，不要在遍历时向原向量追加。",
         "pros": [
           "与 STL 通用算法体系一致",
           "高效"
@@ -512,6 +694,12 @@
         ]
       },
       {
+        "languageId": "typescript",
+        "code": "async function loadUser(id: string): Promise<{ id: string }> {\n  await Promise.resolve();\n  return { id };\n}\n\nloadUser(\"u1\").then(user => console.log(user.id));",
+        "explanation": "用 Promise 类型声明结果。这里通过已完成的 Promise 演示异步恢复，不发网络请求。",
+        "output": "u1"
+      },
+      {
         "languageId": "python",
         "code": "import asyncio\n\nasync def load_user(user_id: str) -> dict:\n    await asyncio.sleep(0.1)\n    return {\"id\": user_id}\n\nuser = asyncio.run(load_user(\"u1\"))\nprint(user)",
         "explanation": "Python 用 async def 定义协程，await 等待另一个协程或 awaitable 完成。",
@@ -525,6 +713,11 @@
         "cons": [
           "不能在已有事件循环中随意嵌套 asyncio.run"
         ]
+      },
+      {
+        "languageId": "rust",
+        "code": "async fn load_user(id: &str) -> String {\n    id.to_owned()\n}\n\nasync fn display() {\n    let user = load_user(\"u1\").await;\n    println!(\"{user}\");\n}",
+        "explanation": "Rust 2021 版库片段。调用 async fn 只创建 Future，须由执行器驱动 display()。这里只演示等待语法，不引入运行时。"
       },
       {
         "languageId": "csharp",
@@ -546,6 +739,12 @@
           "等待点显式",
           "与 throws 错误模型组合自然"
         ]
+      },
+      {
+        "languageId": "kotlin",
+        "code": "suspend fun loadUser(id: String): String = id\n\nsuspend fun main() {\n    val user = loadUser(\"u1\")\n    println(user)\n}",
+        "explanation": "Kotlin/JVM 可在挂起入口直接调用 suspend 函数。本例立即返回，没有新建线程；需要并发任务时再使用协程库。",
+        "output": "u1"
       }
     ]
   },

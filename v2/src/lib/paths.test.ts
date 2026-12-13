@@ -26,8 +26,11 @@ describe('canonical path composition documentation', () => {
         knowledge(locale).find((i) => i.id === 'feature:compose-path')?.chapter
       ).toBe('files');
       expect(
-        knowledgeSearch(locale).find((i) => i.id === 'feature:compose-path')
-          ?.text
+        knowledgeSearch(locale)
+          .find((i) => i.id === 'feature:compose-path')
+          ?.examples.map((e) => e.code + e.notes)
+          .join(' ')
+          .toLowerCase()
       ).toContain('posixpath');
       expect(doc.entries.map((e) => e.sources)).toEqual(
         ledger.entries.map((e) => e.reviewedSections)

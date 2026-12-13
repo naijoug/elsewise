@@ -3,8 +3,8 @@
     "id": "string-length",
     "title": "字符串长度与 Unicode",
     "description": "用相同的 cat、😀（U+1F600）和 e + U+0301 比较 UTF-16 码元、Unicode 码点与 UTF-8 字节。按这个顺序，文档推导的计数分别为 3/3/3、2/1/4、2/2/3；这不是执行结果，也不是字素簇数或屏幕宽度。",
-    "scope": "shared",
-    "scopeNote": "已核查的子集：JavaScript、TypeScript、Python、Go，共四门语言、三套运行时语义。仅核查所列章节，不代表完整手册覆盖；未收录不代表不支持。所有示例未执行。",
+    "scope": "common",
+    "scopeNote": "本题覆盖 12 门已注册语言。只核查所列章节，计数依据文档推导。",
     "tags": [
       "字符串",
       "长度",
@@ -152,12 +152,216 @@
           "summary": "len(string) counts bytes; utf8.RuneCountInString counts code points in valid UTF-8. Convert to []rune and then use utf16.Encode to count UTF-16 code units for comparison with JavaScript.",
           "versionNotes": "A Go string may contain arbitrary bytes, not necessarily valid UTF-8. RuneCountInString counts each erroneous byte in invalid or truncated encodings as a rune, so it is not a validity check. Samples are valid UTF-8, without normalization, grapheme segmentation, or display-width measurement. Go 1.23.0 is a pinned illustrative baseline, not a claim of latest release. Example not compiled or executed."
         }
+      },
+      {
+        "languageId": "rust",
+        "baseline": "Rust 1.75 · edition 2021",
+        "status": "native",
+        "summary": "encode_utf16 与 chars 的迭代次数分别对应码元和码点，len 返回 UTF-8 字节数。",
+        "versionNotes": "&str 要求有效 UTF-8，不能把字节下标当作字符下标。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "fn main() {\n    for s in [\"cat\", \"\\u{1F600}\", \"e\\u{301}\"] {\n        println!(\"{} {} {}\", s.encode_utf16().count(),\n                 s.chars().count(), s.len());\n    }\n}",
+        "sources": [
+          {
+            "title": "Rust · str",
+            "url": "https://doc.rust-lang.org/std/primitive.str.html",
+            "section": "encode_utf16, chars, len",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "Rust 1.75 · edition 2021",
+          "summary": "Count UTF-16 units with encode_utf16, scalars with chars and UTF-8 bytes with len.",
+          "versionNotes": "A str is valid UTF-8. Byte offsets need not be character boundaries. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "java",
+        "baseline": "Java 21",
+        "status": "native",
+        "summary": "length 给出 UTF-16 码元数。对完整区间调用 codePointCount，再指定 UTF-8 编码。",
+        "versionNotes": "区间右端不包含在内，不能省略代理对的第二个码元。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "import java.nio.charset.StandardCharsets;\n\nclass Counts {\n    public static void main(String[] args) {\n        for (var s : new String[]{\"cat\", \"\\uD83D\\uDE00\", \"e\\u0301\"}) {\n            System.out.printf(\"%d %d %d%n\", s.length(),\n                s.codePointCount(0, s.length()),\n                s.getBytes(StandardCharsets.UTF_8).length);\n        }\n    }\n}",
+        "sources": [
+          {
+            "title": "Java SE 21 · String",
+            "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+            "section": "length, codePointCount, getBytes(Charset)",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "Java 21",
+          "summary": "Use length for UTF-16 units, codePointCount over the full range for code points, and explicit UTF-8 encoding for bytes.",
+          "versionNotes": "The end offset is exclusive. Include both units of a surrogate pair. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "csharp",
+        "baseline": "C# 12 · .NET 8",
+        "status": "native",
+        "summary": "Length 统计码元，逐个枚举 Rune 统计标量，GetByteCount 计算编码后的字节数。",
+        "versionNotes": "不要把单个 char 当作完整的补充平面字符。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "using System;\nusing System.Text;\n\nforeach (var s in new[] { \"cat\", \"\\U0001F600\", \"e\\u0301\" }) {\n    int scalars = 0;\n    foreach (var rune in s.EnumerateRunes()) scalars++;\n    Console.WriteLine($\"{s.Length} {scalars} {Encoding.UTF8.GetByteCount(s)}\");\n}",
+        "sources": [
+          {
+            "title": ".NET · Character encoding",
+            "url": "https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-encoding-introduction",
+            "section": "UTF-16 and Rune",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": ".NET · Encoding.GetByteCount",
+            "url": "https://learn.microsoft.com/en-us/dotnet/api/system.text.encoding.getbytecount",
+            "section": "GetByteCount(String)",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "C# 12 · .NET 8",
+          "summary": "Length counts UTF-16 units. Enumerate runes for scalars and use GetByteCount for encoded bytes.",
+          "versionNotes": "A supplementary character needs more than one char. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "ruby",
+        "baseline": "Ruby 3.2 · UTF-8",
+        "status": "native",
+        "summary": "把文本转成 UTF-16LE 后，字节数除以二。原文用 codepoints 和 bytesize 统计码点与字节。",
+        "versionNotes": "显式选择小端编码，避免把字节序标记计入长度。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "[\"cat\", \"\\u{1F600}\", \"e\\u0301\"].each do |s|\n  units = s.encode(\"UTF-16LE\").bytesize / 2\n  p [units, s.codepoints.size, s.bytesize]\nend",
+        "sources": [
+          {
+            "title": "Ruby 3.2 · String",
+            "url": "https://docs.ruby-lang.org/en/3.2/String.html",
+            "section": "encode, bytesize, codepoints",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "Ruby 3.2 · UTF-8",
+          "summary": "Divide the UTF-16LE byte count by two, then count code points and bytes in the original UTF-8 text.",
+          "versionNotes": "Explicit little-endian encoding avoids counting a byte order mark. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "php",
+        "baseline": "PHP 8.3 · mbstring",
+        "status": "native",
+        "summary": "先按 UTF-16LE 转码计算码元数，再比较 mb_strlen 的字符数和 strlen 的字节数。",
+        "versionNotes": "需要启用 mbstring，源文本按 UTF-8 解释。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "<?php\nforeach ([\"cat\", \"\\u{1F600}\", \"e\\u{0301}\"] as $s) {\n    $utf16 = mb_convert_encoding($s, 'UTF-16LE', 'UTF-8');\n    printf(\"%d %d %d\\n\", intdiv(strlen($utf16), 2),\n        mb_strlen($s, 'UTF-8'), strlen($s));\n}",
+        "sources": [
+          {
+            "title": "PHP · mb_convert_encoding",
+            "url": "https://www.php.net/manual/en/function.mb-convert-encoding.php",
+            "section": "mb_convert_encoding",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": "PHP · mb_strlen",
+            "url": "https://www.php.net/manual/en/function.mb-strlen.php",
+            "section": "mb_strlen",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": "PHP · strlen",
+            "url": "https://www.php.net/manual/en/function.strlen.php",
+            "section": "strlen",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "PHP 8.3 · mbstring",
+          "summary": "Count units after conversion to UTF-16LE. Compare mb_strlen in UTF-8 with the byte count from strlen.",
+          "versionNotes": "Requires mbstring and UTF-8 input. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "swift",
+        "baseline": "Swift 5.9",
+        "status": "native",
+        "summary": "分别使用 utf16、unicodeScalars 和 utf8 三个视图；直接读取 String.count 会得到不同的计量单位。",
+        "versionNotes": "组合重音会影响字符与标量的数量关系。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "for s in [\"cat\", \"\\u{1F600}\", \"e\\u{301}\"] {\n    print(s.utf16.count, s.unicodeScalars.count, s.utf8.count)\n}",
+        "sources": [
+          {
+            "title": "The Swift Programming Language · Strings and Characters",
+            "url": "https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/StringsAndCharacters.md",
+            "section": "Unicode Representations of Strings",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "Swift 5.9",
+          "summary": "Use the utf16, unicodeScalars and utf8 views. String.count measures a different unit.",
+          "versionNotes": "A combining accent can change the relationship between characters and scalars. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "kotlin",
+        "baseline": "Kotlin 1.9 · JVM 21",
+        "status": "native",
+        "summary": "length 按 Char 计数，借用 JVM 的 Character.codePointCount 统计码点，用 encodeToByteArray 计算 UTF-8 字节数。",
+        "versionNotes": "示例引用 Java 类，只适用于 JVM 目标。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "fun main() {\n    for (s in listOf(\"cat\", \"\\uD83D\\uDE00\", \"e\\u0301\")) {\n        val points = Character.codePointCount(s, 0, s.length)\n        println(\"${s.length} $points ${s.encodeToByteArray().size}\")\n    }\n}",
+        "sources": [
+          {
+            "title": "Kotlin · Characters",
+            "url": "https://kotlinlang.org/docs/characters.html",
+            "section": "UTF-16 code units",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": "Kotlin · encodeToByteArray",
+            "url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.text/encode-to-byte-array.html",
+            "section": "UTF-8 encoding",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": "Java SE 21 · Character",
+            "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html",
+            "section": "codePointCount(CharSequence, int, int)",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "Kotlin 1.9 · JVM 21",
+          "summary": "Use length for Char units, JVM Character.codePointCount for code points and encodeToByteArray for UTF-8 bytes.",
+          "versionNotes": "The Java class makes this example JVM-specific. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
+      },
+      {
+        "languageId": "cpp",
+        "baseline": "C++20 · std::basic_string_view",
+        "status": "native",
+        "summary": "用三种字符串字面量表示相同的输入。视图按元素计数，UTF-32 的元素数在本例中等于码点数。",
+        "versionNotes": "这里展示编译期字面量，不提供任意 UTF-8 输入的转码器。 本例只处理有效文本，未正规化，不计算字素簇或显示宽度。示例未执行。",
+        "code": "#include <iostream>\n#include <string_view>\n\nvoid counts(std::u16string_view u16, std::u32string_view u32,\n            std::u8string_view u8s) {\n    std::cout << u16.size() << ' ' << u32.size()\n              << ' ' << u8s.size() << '\\n';\n}\n\nint main() {\n    counts(u\"cat\", U\"cat\", u8\"cat\");\n    counts(u\"\\U0001F600\", U\"\\U0001F600\", u8\"\\U0001F600\");\n    counts(u\"e\\u0301\", U\"e\\u0301\", u8\"e\\u0301\");\n}",
+        "sources": [
+          {
+            "title": "C++ · String literal",
+            "url": "https://en.cppreference.com/w/cpp/language/string_literal.html",
+            "section": "u8, u, U string literal types",
+            "checkedAt": "2026-12-12"
+          },
+          {
+            "title": "C++ · string view capacity",
+            "url": "https://eel.is/c++draft/string.view.capacity",
+            "section": "basic_string_view::size",
+            "checkedAt": "2026-12-12"
+          }
+        ],
+        "en": {
+          "baseline": "C++20 · std::basic_string_view",
+          "summary": "Represent each input with three literal encodings. Views count elements. For these samples the UTF-32 element count equals the code-point count.",
+          "versionNotes": "The literals are encoded at compile time. This is not a converter for arbitrary UTF-8 input. Valid, unnormalized samples only. No grapheme segmentation or display width measurement. Example not executed."
+        }
       }
     ],
     "en": {
       "title": "String length and Unicode",
       "description": "Compare UTF-16 code units, Unicode code points, and UTF-8 bytes for the same cat, 😀 (U+1F600), and e + U+0301 samples. In that order, the documentation-derived counts are 3/3/3, 2/1/4, and 2/2/3. These are not execution results, grapheme-cluster counts, or screen widths.",
-      "scopeNote": "Reviewed subset: JavaScript, TypeScript, Python, and Go, covering four languages and three runtime contracts. Only listed sections were reviewed, not complete manuals. Missing coverage does not mean unsupported. All examples are unexecuted.",
+      "scopeNote": "All 12 registered languages have examples. Counts are derived from the listed sections only.",
       "tags": [
         "strings",
         "length",

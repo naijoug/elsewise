@@ -1,3 +1,12 @@
+# 第三轮数据增补（2026-12-12）
+
+- `strings.json` 的 `string-length` 现为 `common`，由最初 4 门扩至全部 12 门。新增 8 门语言的文档章节、核查日期和基线见 [核查记录](strings-source-coverage.json)，旧记录保留原日期。样本相同，计数为静态推导。
+- `collections.json` 的 24 个条目都提供 `shortForm`，每一行都应能在主示例中找到。仅速查模式使用这一字段。
+- handbook 的 `array-map.yaml` 和 `array-filter.yaml` 接管对应旧习语；两题及错误处理各收录 12 门语言，异步等待收录 7 门。映射与过滤提供 `shortForm`、`alternativeCode` 和 `pitfall`，分别承载用法简写、可替换原操作的代码片段和说明。替代片段复用原输入和必要导入，不作为独立程序或第二个习语计数。
+- 英文习语使用 `english-content.json` 翻译说明及注意事项。代码由两个界面共用。修改习语继续以 handbook YAML 为源，同步器导出有效非空字符串，构建校验快照。
+
+以下带日期的历史数量以各节当时的提交为准。
+
 # 扩展本仓知识点与校验（2026-11-05）
 
 本节描述本仓原创文档；旧习语的 YAML 主源与同步规则保持不变。
@@ -141,7 +150,7 @@ implementations:
 当前脚本只判断原因值是否为真，尚未严格校验 coverage 的全部结构。
 
 输出 `implementations` 为数组，每项包含 `languageId`、`code`、`explanation`。
-支持可选字段 `output`、`errorOutput`、`designRationale`、`pros`、`cons`、`references`。
+支持可选字段 `output`、`errorOutput`、`designRationale`、`pros`、`cons`、`references`、`shortForm`、`alternativeCode`、`pitfall`。
 参考链接使用 `{ title, url }`；链接可访问性和代码能否执行需要单独验证，同步成功不代表通过这些检查。
 
 同步器还会保留习语的 `source`（缺省为 `tech-cards-handbook`）和实现的 `sourceCard` 溯源字段；

@@ -11,13 +11,10 @@ describe('canonical Unicode string-length documentation', () => {
       const doc = content(locale).features.find(
         (f) => f.id === 'string-length'
       )!;
-      expect(doc.scope).toBe('shared');
-      expect(doc.entries.map((e) => e.languageId)).toEqual([
-        'javascript',
-        'typescript',
-        'python',
-        'go',
-      ]);
+      expect(doc.scope).toBe('common');
+      expect(doc.entries.map((e) => e.languageId)).toEqual(
+        content(locale).languages.map((l) => l.id)
+      );
       expect(doc.entries.map((e) => e.sources)).toEqual(
         ledger.entries.map((e) => e.reviewedSections)
       );
@@ -27,8 +24,11 @@ describe('canonical Unicode string-length documentation', () => {
       expect(items).toHaveLength(1);
       expect(items[0].chapter).toBe('basics');
       expect(
-        knowledgeSearch(locale).find((i) => i.id === 'feature:string-length')
-          ?.text
+        knowledgeSearch(locale)
+          .find((i) => i.id === 'feature:string-length')
+          ?.examples.map((e) => e.code + e.notes)
+          .join(' ')
+          .toLowerCase()
       ).toContain('runecountinstring');
       for (const entry of doc.entries) {
         expect(entry.code).toBeTruthy();

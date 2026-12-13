@@ -25,6 +25,7 @@ export type FeatureEntry = {
   status: FeatureStatus;
   summary: string;
   code: string;
+  shortForm?: string;
   sources: FeatureSource[];
 };
 export type Feature = {

@@ -8,6 +8,9 @@ export interface Implementation {
   output?: string;
   errorOutput?: string;
   designRationale?: string;
+  shortForm?: string;
+  alternativeCode?: string;
+  pitfall?: string;
   pros?: string[];
   cons?: string[];
   references?: Reference[];

@@ -5,7 +5,7 @@ import { searchTopics, topicAliases } from './topic-search';
 describe.each(['zh', 'en'] as const)('topic search (%s)', (locale) => {
   const items = knowledge(locale);
   const index = new Map(
-    knowledgeSearch(locale).map(({ id, text }) => [id, text])
+    knowledgeSearch(locale).map(({ id, examples }) => [id, examples])
   );
 
   it('resolves every alias before the full index arrives and keeps it first afterwards', () => {
@@ -38,11 +38,43 @@ describe.each(['zh', 'en'] as const)('topic search (%s)', (locale) => {
 
   it('keeps the search inside the filtered list, including after loading the index', () => {
     const go = items.filter((item) => item.languageIds.includes('go'));
-    expect(searchTopics(go, '数组筛选', index).results).toHaveLength(0);
+    expect(
+      searchTopics(go, '数组筛选', index).results.map((i) => i.id)
+    ).toContain('array-filter');
     const query = 'numbers.map(n => n * 2)';
     expect(searchTopics(items, query, null).results).toHaveLength(0);
     expect(searchTopics(items, query, index).matches.get('array-map')).toBe(
       'example'
+    );
+  });
+
+  it.each([
+    ['RuneCountInString', 'go'],
+    ['array_values', 'php'],
+    ['read_to_string', 'rust'],
+  ])('scopes %s to %s', (term, id) => {
+    expect(
+      searchTopics(items, term, index, ['javascript', 'python']).results
+    ).toHaveLength(0);
+    const { hits } = searchTopics(items, term, index, [id]);
+    expect([...hits.values()][0]).toMatchObject({
+      languageId: id,
+      line: expect.stringContaining(term),
+    });
+  });
+  it('keeps language-specific aliases out of unrelated comparisons', () => {
+    const pair = ['python', 'rust'];
+    const scope = items.filter((i) =>
+      pair.every((id) => i.languageIds.includes(id))
+    );
+    expect(searchTopics(scope, 'JSON.parse', index, pair).results).toHaveLength(
+      0
+    );
+    expect(
+      searchTopics(scope, 'array.filter', index, pair).results
+    ).toHaveLength(0);
+    expect(searchTopics(scope, '数组筛选', index, pair).results[0].id).toBe(
+      'array-filter'
     );
   });
 
@@ -59,7 +91,12 @@ describe.each(['zh', 'en'] as const)('topic search (%s)', (locale) => {
     const { results } = searchTopics(
       fixture,
       'map',
-      new Map([['code', 'array.map(x)']])
+      new Map([
+        [
+          'code',
+          [{ languageId: 'javascript', code: 'array.map(x)', notes: '' }],
+        ],
+      ])
     );
     expect(results.map(({ id }) => id)).toEqual([
       'exact',
