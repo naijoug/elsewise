@@ -1,9 +1,9 @@
 # Elsewise 项目约定
 
-@/Users/guojian/.codex/RTK.md
+@~/.codex/RTK.md
 
 个人工作区的外部账号操作须先读取并遵守
-`/Users/guojian/Workspace/naijoug/AGENTS.md`；临时检出也使用此规范。
+`~/Workspace/naijoug/AGENTS.md`；临时检出也使用此规范。
 
 ## 项目边界
 
